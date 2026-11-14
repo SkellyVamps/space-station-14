@@ -31,28 +31,25 @@ SPACE_LAW_HINT = "Space Law is in the green book on the Courtroom table (Securit
 HUB_PAPERS = [
     paper(
         "Welcome to the Tutorial Station",
-        "This station teaches every crew job in Space Station 14. Nothing here will hurt you unless you go looking for it.",
-        "[bold]North wings:[/bold] Basics Academy, Command, Security, Engineering, Science.\n"
-        "[bold]South wings:[/bold] Medical, Cargo, Service: Food, Service: Culture, Civilian.\n"
-        "The Station Power Core is at the far east end of the main corridor.",
-        "[bold]Portal Hall[/bold]: through the door on the west side of this hub. It has a colour-coded portal to every room on the station, "
-        "and every room has a portal back.",
-        "Start with the [bold]Basics Academy[/bold], the first wing north of this hub. Its rooms are numbered 1 to 6: follow the yellow arrows on the floor.",
-        "Every room has a lesson table just inside the door. Read the papers in number order.",
+        "This is Box Station, a real station from normal play, with lessons placed around it. Explore freely: "
+        "every job has unlimited slots and nothing dangerous happens unless you start it.",
+        "Each lesson is a table of numbered papers. Read them in order and try the practice task on the first paper.",
+        "New to the game? The Basics lessons are here in Arrivals, with the survival lesson in EVA Storage. "
+        "Each department's lessons are in its own rooms: the Medical lessons in Medbay, the Chef's in the Kitchen, and so on.",
+        "Antagonist lessons are in the Dorms and by the evacuation hallway. Lessons on spotting antagonists are in Cargo's reception.",
     ),
     paper(
         "Switching jobs",
-        "Every job has unlimited slots on this map.",
-        "To try another job: open the console with [bold]`[/bold] (the key under Esc), "
-        "type [bold]respawn[/bold] and press Enter. In the lobby, press [bold]Join Game[/bold] and pick a job.",
-        "Late joiners arrive here in the hub, so walk to that job's wing. If you set the job as "
-        "your top priority before the round starts, you begin inside its room instead.",
-        "To reset everything, type [bold]restartround[/bold].",
+        "To try another job: open the console with [bold]`[/bold] (the key under Esc), type [bold]respawn[/bold] and press Enter. "
+        "In the lobby, press [bold]Join Game[/bold] and pick a job.",
+        "Late joiners arrive here in Arrivals. If you set a job as your top priority before the round starts, you begin in its department instead.",
+        "Most doors only open for the right job, like on a real server. Each department's lessons are easiest to reach as one of its jobs.",
+        "To reset the whole station, type [bold]restartround[/bold].",
     ),
     paper(
         "Getting help in game",
         "[bold]Shift + left click[/bold] examines anything and tells you what it is.",
-        "[bold]Numpad 0[/bold] opens the Guidebook, the game's built-in manual. Every lesson here points to the matching Guidebook page.",
+        "[bold]Numpad 0[/bold] opens the Guidebook, the game's built-in manual. Your PDA has a station map.",
         KEYS,
     ),
 ]
@@ -68,14 +65,14 @@ BASICS = [
             paper(
                 "Moving around",
                 "[bold]W A S D[/bold] walk. Hold [bold]Shift[/bold] to walk slowly and quietly.",
-                "Doors open when you walk into them. This room's door has no access lock, but most real doors only open for the right ID card.",
+                "Doors open when you walk into them, but most only open for the right ID card. As a Passenger, try the doors around Arrivals and see which ones open.",
                 "Try it: walk into the hallway and back.",
             ),
             paper(
                 "Clicking things",
                 "[bold]Left click[/bold] an object to use it or pick it up. [bold]E[/bold] does the same to whatever is under the cursor.",
                 "[bold]Right click[/bold] opens the context menu: a list of everything on that tile, and each one's verbs (pick up, examine, rotate...).",
-                "[bold]Shift + left click[/bold] examines. Examine everything in this room.",
+                "[bold]Shift + left click[/bold] examines. Examine everything around this table.",
             ),
             paper(
                 "Pulling and throwing",
@@ -129,9 +126,9 @@ BASICS = [
             paper(
                 "Spacewalking",
                 "Space has no air, no pressure and is extremely cold. To go outside you need a pressure suit, a helmet and internals.",
-                "Suit up with the EVA suit and helmet on this table, turn on internals, then go through the two external airlocks in the far wall. "
-                "Only open one airlock at a time, or this room's air leaks out.",
-                "Outside there is a catwalk. With no gravity you drift: grab the catwalk railings and push off, "
+                "Suit up with an EVA suit and helmet from the suit storage here, turn on internals, then go out through an external airlock. "
+                "Close the inner door before you open the outer one, or the air behind you leaks out.",
+                "Outside there is no gravity, so you drift: grab railings or the hull and push off, "
                 "or use the jetpack (activate it from its action button).",
             ),
             paper(
@@ -326,7 +323,7 @@ SECURITY = [
                 "[bold]Disabler[/bold]: fires stamina-draining bolts. Enough hits and the target falls down. Recharge it in the recharger.",
                 "[bold]Stun baton[/bold]: turn it on (Z) and hit someone to drain their stamina quickly.",
                 "[bold]Flash[/bold]: blinds people in front of you for a moment. [bold]Handcuffs[/bold]: hold them and click a downed or willing person.",
-                "Practise on the targets in the Firing Range next door.",
+                "Practise on the targets set up beside the Cadet lesson.",
             ),
             paper(
                 "Making an arrest",
@@ -369,7 +366,7 @@ SECURITY = [
             paper(
                 "Warden: your job",
                 "You run the brig and the armory. Process prisoners, keep their sentences, and hand out armory weapons when the Head of Security allows it.",
-                "The cell at the back of this room is a practice cell. Walk in and out to see it.",
+                "The brig cells are nearby. Walk in and out of one to see how its door and timer work.",
             ),
             paper(
                 "Processing a prisoner",
@@ -462,10 +459,8 @@ ENGINEERING = [
             ),
             paper(
                 "Where to learn each skill",
-                "[bold]Electrical Workshop[/bold] (next door): build a working power circuit.",
-                "[bold]Construction Yard[/bold]: walls, floors, windows and repairs.",
-                "[bold]Engine Hall[/bold]: the kinds of engine and how to start them safely.",
-                "[bold]Atmospherics Lab[/bold] and [bold]Atmos Safety[/bold]: gases, pumps, fires and alarms.",
+                "Every Engineering skill has its own lesson in this department: [bold]Electrical[/bold] (in the tool room), [bold]Construction[/bold], "
+                "[bold]Atmospherics[/bold], [bold]Atmos Safety[/bold] and the [bold]Engine Hall[/bold] (the singularity room).",
             ),
         ],
     ),
@@ -488,24 +483,24 @@ ENGINEERING = [
                 "Power flows over three kinds of cable: [bold]HV[/bold] (high voltage, from generators), [bold]MV[/bold] (medium voltage, from substations) "
                 "and [bold]LV[/bold] (the thin apc cables, from APCs to machines).",
                 "Generator → HV → substation → MV → APC → LV → lights and machines.",
-                "This room is not on the station's power grid. Its lights are emergency lights. Make the big light on the far wall turn on.",
+                "You can follow all of it on this station: generators and SMES batteries in Engineering, substations in maintenance, and an APC in every room.",
             ),
             paper(
                 "Step 1: the generator",
-                "The P.A.C.M.A.N. generator burns plasma. Wrench it to anchor it, put plasma sheets in it, then turn it on in its menu.",
-                "Lay HV cable from the generator's tile to the substation's tile: hold the HV cable coil and click each floor tile. "
+                "A P.A.C.M.A.N. generator burns plasma; Engineering keeps several portable ones in storage. Wrench one to anchor it on an HV cable, put plasma sheets in it, then turn it on in its menu.",
+                "Lay cable by holding a cable coil and clicking each floor tile. "
                 "Cables go under the floor, so you may need to pry up tiles with a crowbar first.",
             ),
             paper(
                 "Step 2: substation and APC",
-                "The substation turns HV into MV. Lay MV cable from the substation to the practice APC on the far wall. A stub of MV and LV cable is already under the APC.",
-                "The APC powers the room. Lay LV (apc) cable from the practice APC on the far wall to the light. Click the APC to see its charge and turn breakers on.",
+                "A substation turns HV into MV, and MV cable runs from it to the APCs. Find a substation in maintenance and follow its cables with a T-ray scanner.",
+                "Each APC powers its room through LV (apc) cable. Click an APC to see its charge and turn its breakers on and off.",
                 "Wear insulated gloves. Live cables shock you when you cut them.",
             ),
             paper(
                 "Checking your work",
                 "Examine the substation and APC: they tell you if they are getting power. A multitool on a cable shows the network's supply and load.",
-                "When the light turns on, you are done. The station's real power core, at the east end of the main corridor, works the same way.",
+                "On this tutorial map, extra RTGs keep the station powered, so you can experiment without blacking anything out.",
             ),
         ],
     ),
@@ -524,13 +519,13 @@ ENGINEERING = [
             ),
             paper(
                 "Floors",
-                "The four grey squares near the far wall are bare plating. Hold floor tiles and click each one to tile it.",
+                "Practise in maintenance: pry up a floor tile with a crowbar, then hold floor tiles and click the bare plating to put it back.",
                 "A crowbar pries tiles back up. Plating with no tile shows the cables and pipes underneath.",
             ),
             paper(
                 "Walls and windows",
                 "Walls: build a girder from metal rods or steel (G menu, \"girder\"), then add steel sheets to the girder.",
-                "Windows: put glass on a grille. One grille on the far wall is whole: click it with glass sheets. The other is broken: fix it with rods first.",
+                "Windows: put glass sheets on a grille. A broken grille needs rods first.",
                 "Deconstruct walls with a welder (weld the wall) then a wrench. Reinforced walls take more steps; examine them as you go.",
             ),
         ],
@@ -554,7 +549,7 @@ ENGINEERING = [
                 "[bold]Oxygen[/bold]: breathable, feeds fires. [bold]Nitrogen[/bold]: harmless filler. [bold]Carbon dioxide[/bold]: poisonous in quantity. "
                 "[bold]Plasma[/bold]: toxic and burns hot. [bold]Nitrous oxide[/bold]: puts people to sleep. [bold]Tritium[/bold] and [bold]water vapour[/bold] are rarer.",
                 "Use the gas analyzer on a tile, a canister or a pipe to read pressure, temperature and the gas mix.",
-                "Try it: analyze the air canister and this room's air.",
+                "Try it: analyze a canister and the air around you.",
             ),
             paper(
                 "Canisters and pipes",
@@ -578,7 +573,7 @@ ENGINEERING = [
                 "Alarms",
                 "The [bold]air alarm[/bold] watches a room's air. Click it to see the readings and set the vents and scrubbers it controls.",
                 "The [bold]fire alarm[/bold] closes every firelock in its area. Click it to trigger or reset it.",
-                "The line of yellow doors across this room is a row of firelocks. Pull the fire alarm and watch them close, then reset it.",
+                "Firelocks are the yellow doors in hallways and doorways. Pull a fire alarm and watch the nearby firelocks close, then reset it.",
             ),
             paper(
                 "Fighting fires",
@@ -602,7 +597,7 @@ ENGINEERING = [
             ),
             paper(
                 "First ten minutes of a real shift",
-                "1. Get the engine running (see the Engine Hall). 2. Check that the SMES batteries are charging. 3. Set up solars as a backup. "
+                "1. Get the engine running (see the engine room). 2. Check that the SMES batteries are charging. 3. Set up solars as a backup. "
                 "4. Send an atmos tech to check the distribution loop. 5. Assign engineers to areas of the station.",
             ),
         ],
@@ -629,16 +624,17 @@ ENGINEERING = [
             ),
             paper(
                 "What is in this room",
-                "Unfinished particle accelerator parts, two containment field generators, a boxed emitter, AME parts and a solar panel. "
-                "There is no singularity generator here, so nothing can go wrong.",
+                "This is the station's real engine room: a singularity generator, unfinished particle accelerator parts, "
+                "containment field generators and emitters. Building and starting it is the real job, so try the fenced demo first.",
                 "Try it: finish the particle accelerator parts with a wrench, cables and a screwdriver. Examine each part to see its next step.",
-                "The station's power on this map comes from the Power Core at the east end of the main corridor. Its gravity generator is there too.",
+                "Until an engine runs, a station lives on its SMES batteries. On this tutorial map, extra RTGs keep the lights on however long you play.",
             ),
             paper(
-                "The singularity demo",
-                "A complete, fenced singularity engine waits outside, through the double airlock at the top of the Engineering hallway. "
-                "Suit up first: it is in space. EVA suits are beside the airlock.",
-                "The papers on the platform walk you through starting it. Everything is built and powered; nothing runs until you switch it on.",
+                "Starting a singularity",
+                "1. Anchor the field generators in a square, no more than 8 tiles apart, around the singularity generator. "
+                "2. Anchor an emitter facing each generator. 3. Turn the emitters on, then the field generators, and wait for all four sides of the fence.",
+                "4. Turn the particle accelerator on at strength 0. The singularity forms inside the fence. "
+                "Never turn off an emitter or generator while it exists: the fence drops and it eats the station.",
             ),
         ],
     ),
@@ -690,7 +686,7 @@ SCIENCE = [
                 "Scanners",
                 "The anomaly scanner reads an anomaly's type, stability and the particle that affects it.",
                 "The node scanner reads an artifact's active node and what triggers it.",
-                "Both labs are in this wing. Take these scanners with you.",
+                "Both labs are in the Science department. Take these scanners with you.",
             ),
         ],
     ),
@@ -751,7 +747,7 @@ SCIENCE = [
             paper(
                 "The robotics console",
                 "The robotics control console lists every cyborg on the station, their charge and their state. It can lock or destroy a rogue cyborg.",
-                "Cyborgs follow their laws. Cyborg players can learn more in the Cyborg Bay further down this hallway.",
+                "Cyborgs follow their laws. Cyborg players have their own lesson by the cyborg chargers.",
             ),
         ],
     ),
@@ -771,7 +767,7 @@ SCIENCE = [
             paper(
                 "Choosing research",
                 "Ask departments what they need: Medical wants better medicine, Engineering wants tools, Security wants gear.",
-                "You also oversee the station's AI and its laws. The AI Core is across the hall.",
+                "You also oversee the station's AI and its laws. The AI Core has its own lesson.",
             ),
         ],
     ),
@@ -917,10 +913,9 @@ MEDICAL = [
             ),
             paper(
                 "The cryo loop",
-                "This pod is plumbed like a real one. The freezer (already on, set to 100 K) chills the gas in the pipes, and the pipes feed the pod. "
-                "The nitrogen canister on the gas port fills the loop through a pump, which stops at 101 kPa so the freezer only has to chill the loop.",
-                "Use the gas analyzer on the pipe between the pod and the freezer: the temperature drops over the first minute. "
-                "Open the freezer to change its target temperature. Below about 170 K, cryoxadone starts to work.",
+                "The pods here are plumbed to a freezer. The freezer chills the gas in the pipes and the pipes feed the pods.",
+                "Open the freezer, switch it on and set its target below 170 K, where cryoxadone starts to work. "
+                "Then use the gas analyzer on the pipe beside a pod and watch the temperature drop.",
             ),
             paper(
                 "Stasis",
@@ -1034,13 +1029,13 @@ CARGO = [
             paper(
                 "The salvage magnet",
                 "The salvage magnet pulls in an asteroid or a wreck for a limited time. Use it, pick an offer, then fly out to it in the salvage shuttle.",
-                "The shuttle is docked at the end of the Cargo hallway. The Salvage Dock papers there teach you to fly it.",
+                "A mining shuttle is docked at Salvage. The Salvage Dock lesson beside it teaches you to fly it.",
                 "Bring everything back before the time runs out: the wreck drifts away when it does.",
             ),
             paper(
                 "Ore",
                 "Mine ore with a pickaxe, drill or proto-kinetic accelerator. Put ore in the ore processor to turn it into sheets.",
-                "Practise in the Mining Field next door.",
+                "Practise on the asteroids the salvage magnet pulls in.",
             ),
         ],
     ),
@@ -1054,8 +1049,8 @@ CARGO = [
         papers=[
             paper(
                 "Mining",
-                "The rocks in this room hide ore. Hit them with a pickaxe or drill, or shoot them with the proto-kinetic accelerator (PKA).",
-                "Ore drops on the floor. Pick it up or drag an ore box around to collect it, then take it to the ore processor in Salvage Prep.",
+                "Asteroid rock hides ore. The salvage magnet pulls in asteroids to mine: hit the rock with a pickaxe or drill, or shoot it with the proto-kinetic accelerator (PKA).",
+                "Ore drops on the floor. Pick it up or drag an ore box around to collect it, then take it to the ore processor in Salvage.",
                 "The PKA is a mining tool and recharges itself. In space it also works as a weapon against space creatures.",
             ),
         ],
@@ -1171,7 +1166,7 @@ CULTURE = [
                 "Cleaning",
                 "Mop: wet it in the mop bucket, then click puddles. Squeeze it back into the bucket when it is full.",
                 "Space cleaner spray cleans small messes and graffiti. The trash bag scoops up rubbish when you click it on the floor.",
-                "Try it: the Messy Room next door needs you.",
+                "Try it: walk the station and clean the first mess you find.",
             ),
         ],
     ),
@@ -1183,9 +1178,9 @@ CULTURE = [
                ("TrashBananaPeel", 2, 5, None), ("FoodTinBeansTrash", 4, 1, None), ("FoodPlateSmallTrash", 7, 5, None)],
         papers=[
             paper(
-                "Clean this room",
-                "Mop every puddle and bag every piece of rubbish. The banana peel is slippery: walk around it, or pick it up.",
-                "When you are done, run restartround if you want the mess back to practise again.",
+                "Cleaning the station",
+                "Messes turn up everywhere: spills in the kitchen and bar, blood in medbay, rubbish in maintenance. Mop puddles and bag rubbish.",
+                "Banana peels and wet floors are slippery: walk around them, or clean them up first.",
             ),
         ],
     ),
@@ -1247,7 +1242,7 @@ CULTURE = [
             ),
             paper(
                 "Putting on a show",
-                "Announce your show on the Service channel (:v), set up chairs, and perform. The left half of this room is the clown's stage, the right half the mime's.",
+                "Announce your show on the Service channel (:v), set up chairs, and perform on the station's theater stage.",
             ),
         ],
     ),
@@ -1267,7 +1262,7 @@ CULTURE = [
             paper(
                 "Playing an instrument",
                 "Hold an instrument and press Z (or click the piano). You can play with your keyboard, plug in a MIDI keyboard, or load a MIDI file to play a song.",
-                "Pick a different sound in the instrument's menu. Try every instrument on this table.",
+                "Pick a different sound in the instrument's menu. Try every instrument you can find.",
             ),
         ],
     ),
@@ -1493,7 +1488,7 @@ OUTSIDERS = [
             ),
             paper(
                 "The nuke",
-                "This is a real station nuke. Insert the disk, enter the code, arm it and defend it until it goes off. Crew can disarm it with the disk.",
+                "Box's nuke sits in the Vault, beside the Bridge. Insert the disk, enter the code, arm it and defend it until it goes off. Crew can disarm it with the disk.",
                 "Setting it off ends the round. Run restartround to try again.",
             ),
             antag_how("Make Nuclear Operative"),
@@ -1513,7 +1508,7 @@ OUTSIDERS = [
             paper(
                 "Power",
                 "Your suit runs on a power cell. Recharge it by draining APCs, SMES units or batteries with your gloves.",
-                "The Electrical Workshop and Power Core are good places to practise.",
+                "Every room has an APC to practise on.",
             ),
             antag_how("Make Ninja"),
         ],
@@ -1530,7 +1525,7 @@ OUTSIDERS = [
             ),
             paper(
                 "Practice",
-                "Become a wizard with the verb below, open the spellbook and try one spell at a time. The Firing Range in Security has targets.",
+                "Become a wizard with the verb below, open the spellbook and try one spell at a time. The practice targets by the Security Cadet lesson make good targets.",
             ),
             antag_how("Make Wizard"),
         ],
@@ -1575,7 +1570,7 @@ ANTAG_TASKS = {
     "Head Revolutionary": "Make yourself a head revolutionary and read your objectives.",
     "Zombies": "Make yourself a zombie and bite both monkeys.",
     "Paradox Clone": "Create a paradox clone of yourself and play as it from the Ghost Roles menu.",
-    "Nuclear Operative": "Make yourself a nuclear operative, fetch the disk from the Captain's Office and arm the nuke.",
+    "Nuclear Operative": "Make yourself a nuclear operative, take the disk from the Captain's locker and find the nuke in the Vault.",
     "Space Ninja": "Make yourself a ninja and drain an APC with your gloves.",
     "Wizard": "Make yourself a wizard, buy a spell and cast it at a target.",
     "Pirate": "Make yourself a pirate and read your objectives.",
@@ -1718,7 +1713,7 @@ AWARENESS = [
                 "If you find a bomb, clear the area and call Security. If you must defuse it, open its panel with a screwdriver "
                 "and pulse wires with a multitool to find out what each does. Cutting the wrong one sets it off.",
                 "The training bomb here is real but small. It will knock you over and wreck a few tiles if it goes off. "
-                "The room reset button repairs the damage.",
+                "Run restartround to repair the damage.",
             ),
             paper(
                 "Sabotage and breaches",
@@ -1783,36 +1778,21 @@ OPERATING_THEATRE = dict(
 
 # ---------------------------------------------------------------- Wings
 # side: "N" north of the main corridor, "S" south.
-WINGS = [
-    dict(name="Basics Academy", side="N", rooms=BASICS, sign=None),
-    dict(name="Command", side="N", rooms=COMMAND, sign="SignBridge"),
-    dict(name="Security", side="N", rooms=SECURITY, sign="SignSecurity"),
-    dict(name="Engineering", side="N", rooms=ENGINEERING, sign="SignEngineering"),
-    dict(name="Science", side="N", rooms=SCIENCE, sign="SignScience"),
-    dict(name="Antagonists: Station Threats", side="N", rooms=THREATS, sign=None),
-    dict(name="Antagonist Awareness", side="N", rooms=AWARENESS, sign=None),
-    dict(name="Medical", side="S", rooms=MEDICAL, sign="SignMedical"),
-    dict(name="Cargo", side="S", rooms=CARGO, sign="SignCargo",
-         dock=dict(title="Salvage Dock", proto="AirlockExternalGlassShuttleTutorialSalvage", papers=SALVAGE_DOCK_PAPERS)),
-    dict(name="Service: Food", side="S", rooms=FOOD, sign="SignBar"),
-    dict(name="Service: Culture", side="S", rooms=CULTURE, sign="SignLibrary"),
-    dict(name="Civilian", side="S", rooms=CIVILIAN, sign=None),
-    dict(name="Antagonists: Outsiders", side="S", rooms=OUTSIDERS, sign=None),
-]
+# WINGS (the annex) and BOX_DEPARTMENTS (lessons in Box's rooms) are defined at the end of this file.
 
 # ---------------------------------------------------------------- practice tasks
 # One concrete exercise per room. The generator adds it to the room's first lesson paper.
 TASKS = {
-    "1. Moving and Interacting": "Pull the steel crate to the far wall, examine three objects, then throw the lantern and pick it up.",
+    "1. Moving and Interacting": "Pull the crate beside this table, examine three objects, then throw something and pick it up.",
     "2. Hands, Inventory and Storage": "Wear the backpack and hard hat, put the toolbox in the backpack, and take it out again with Shift+B.",
-    "3. Survival and EVA": "Put on the EVA suit, helmet and internals, cycle through both external airlocks, walk the catwalk and come back.",
+    "3. Survival and EVA": "Put on an EVA suit, helmet and internals, step out through an external airlock and come back in.",
     "4. Health and Damage": "Scan yourself with the health analyzer, then find which medkit treats which damage type.",
     "5. Crafting and Construction": "Craft a steel chair with the G menu, unanchor it with a wrench, move it and anchor it again.",
     "6. Talking, Radio and Your ID": "Put on the headset and say \";hello\" on the Common channel, then write a note with the pen.",
     "Bridge (Captain)": "Make a station announcement from the communications console.",
     "Head of Personnel's Office": "Give a spare PDA's ID card Bar access at the ID console.",
     "Captain's Office": "Open your locker and the suit storage unit and check the captain's gear.",
-    "Command Meeting Room": "Read both papers, then find every head of staff's office using the Portal Hall.",
+    "Command Meeting Room": "Read both papers, then find every head of staff's office using the station map on your PDA.",
     "Security Equipment Room (Officer)": "Kit up from your locker, recharge a disabler, and set someone's criminal record status.",
     "Firing Range (Cadet)": "Hit each target five times with a practice weapon.",
     "Brig and Armory (Warden)": "Walk into the practice cell and out again, then add a criminal record entry.",
@@ -1822,10 +1802,10 @@ TASKS = {
     "Engineering Locker Room (Station Engineer)": "Kit up and read the power monitoring console's list of generators.",
     "Electrical Workshop": "Wire generator to substation to APC to light until the far-wall light turns on.",
     "Construction Yard (Technical Assistant)": "Tile the four plating squares and glaze both grilles.",
-    "Atmospherics Lab (Atmospheric Technician)": "Analyze the air canister and this room's air with the gas analyzer.",
+    "Atmospherics Lab (Atmospheric Technician)": "Analyze a canister and the air around you with the gas analyzer.",
     "Atmos Safety (alarms and fires)": "Pull the fire alarm, watch the firelocks close, then reset it.",
     "Chief Engineer's Office": "Find every generator and SMES on the power monitoring console.",
-    "Engine Hall": "Finish the particle accelerator parts, then suit up and start the fenced singularity demo outside.",
+    "Engine Hall": "Finish the particle accelerator parts with a wrench, cables and a screwdriver.",
     "R&D Lab (Scientist)": "Load steel into the autolathe and print a crowbar.",
     "Research Assistant's Desk": "Take both scanners to the Anomaly and Artifact labs and scan something.",
     "Anomaly Lab": "Read the anomaly vessel and A.P.E. menus. Only start the generator if you are ready for an anomaly somewhere on the station.",
@@ -1837,18 +1817,18 @@ TASKS = {
     "Treatment Ward (Medical Doctor)": "Hurt the monkey a little, then heal it until the analyzer reads clean.",
     "Intern Training Room": "Strap the monkey to the roller bed and wheel it to the Treatment Ward.",
     "Chemistry Lab (Chemist)": "Make 30u of Bicaridine and press it into pills.",
-    "Cryo and Stasis": "Analyze the cryo pipe until it reads below 170 K, then load the cryoxadone beaker into the pod.",
+    "Cryo and Stasis": "Switch on the freezer, set it below 170 K and watch the pipe temperature drop with a gas analyzer.",
     "Paramedic Bay and Morgue": "Unfold a roller bed and a body bag, then find yourself on the crew monitoring console.",
     "Chief Medical Officer's Office": "Check crew monitoring and the medical records console.",
     "Cargo Bay (Cargo Technician)": "Order something cheap, approve it, and collect it from the telepad.",
     "Quartermaster's Office": "Read the bounty list and change a department budget.",
     "Salvage Prep (Salvage Specialist)": "Use the salvage magnet and read its offers.",
-    "Mining Field": "Mine ten ore and turn it into sheets at the ore processor in Salvage Prep.",
+    "Mining Field": "Mine ten ore, then take it to the ore processor in Salvage.",
     "Kitchen (Chef)": "Make dough from 45u flour and 15u water, then microwave it into bread.",
     "Bar (Bartender)": "Mix a Gin and Tonic and examine the glass.",
     "Hydroponics (Botanist)": "Plant the wheat seeds, raise them and harvest wheat.",
     "Service Counter (Service Worker)": "Serve a coffee, then visit the Kitchen, Bar and Hydroponics.",
-    "Janitor's Closet (Janitor)": "Fill the mop bucket and take the janitor cart next door.",
+    "Janitor's Closet (Janitor)": "Fill the mop bucket and clean the first spill you find.",
     "Messy Room (Janitor practice)": "Mop every puddle and bag every piece of rubbish.",
     "Chapel (Chaplain)": "Hold a short service: take the bible to the altar and say a few words in chat.",
     "Library (Librarian)": "Write a short guide in a blank book and shelve it.",
@@ -1864,3 +1844,127 @@ TASKS.update(ANTAG_TASKS)
 TASKS.update(AWARENESS_TASKS)
 TASKS["Operating Theatre and Implants"] = "Implant the monkey with the tracking implant, then examine the empty implanter."
 MEDICAL.append(OPERATING_THEATRE)
+
+
+# ---------------------------------------------------------------- where every lesson goes on Box
+_SPAWN = {"AtmosphericTechnician": "SpawnPointAtmos", "StationAi": "PlayerStationAi"}
+
+
+def _beacon(name):
+    return f"DefaultStationBeacon{name}"
+
+
+# Each group: (department, [(room, anchors, props)]). Rooms anchor to their job's spawn point first, then a beacon.
+def _group(rooms, *entries):
+    by = {r["title"]: r for r in rooms}
+    out = []
+    for title, anchors, props in entries:
+        room = by[title]
+        spawn = [_SPAWN.get(j, f"SpawnPoint{j}") for j in room.get("jobs", [])]
+        out.append({**room, "anchors": spawn + list(anchors), "props": list(props)})
+    return out
+
+
+PLACEMENTS = [
+    ("Basics", _group(
+        BASICS,
+        ("1. Moving and Interacting", [_beacon("Arrivals")], ["CrateGenericSteel", "FlashlightLantern"]),
+        ("2. Hands, Inventory and Storage", [_beacon("Arrivals")], ["ClothingHeadHatHardhatYellow", "BoxCardboard"]),
+        ("3. Survival and EVA", [_beacon("EVAStorage")], []),
+        ("4. Health and Damage", [_beacon("Arrivals")], ["MedkitBruteFilled", "HandheldHealthAnalyzer"]),
+        ("5. Crafting and Construction", [_beacon("Arrivals")], ["SheetSteel", "ToolboxMechanicalFilled"]),
+        ("6. Talking, Radio and Your ID", [_beacon("Arrivals")], ["ClothingHeadsetGrey", "Pen"]))),
+    ("Command", _group(
+        COMMAND,
+        ("Bridge (Captain)", [_beacon("Bridge")], []),
+        ("Head of Personnel's Office", [_beacon("HOPOffice")], []),
+        ("Captain's Office", [_beacon("CaptainsQuarters")], []),
+        ("Command Meeting Room", [_beacon("Bridge")], []))),
+    ("Security", _group(
+        SECURITY,
+        ("Security Equipment Room (Officer)", [_beacon("Armory")], []),
+        ("Firing Range (Cadet)", [_beacon("Armory")], ["TargetHuman", "TargetSyndicate", "WeaponDisablerPractice"]),
+        ("Brig and Armory (Warden)", [_beacon("WardensOffice")], []),
+        ("Detective's Office", [_beacon("DetectiveRoom")], ["KitchenKnife", "BoxForensicPad"]),
+        ("Head of Security's Office", [_beacon("HOSRoom")], []),
+        ("Courtroom (Lawyer)", [_beacon("Courtroom")], []))),
+    ("Engineering", _group(
+        ENGINEERING,
+        ("Engineering Locker Room (Station Engineer)", [_beacon("Engineering")], []),
+        ("Electrical Workshop", [_beacon("ToolRoom")], []),
+        ("Construction Yard (Technical Assistant)", [_beacon("ToolRoom")], []),
+        ("Atmospherics Lab (Atmospheric Technician)", [_beacon("Atmospherics")], []),
+        ("Atmos Safety (alarms and fires)", [_beacon("Atmospherics")], []),
+        ("Chief Engineer's Office", [_beacon("CERoom")], []),
+        ("Engine Hall", [_beacon("Singularity")], []))),
+    ("Science", _group(
+        SCIENCE,
+        ("R&D Lab (Scientist)", [_beacon("RND")], []),
+        ("Research Assistant's Desk", [_beacon("RND")], []),
+        ("Anomaly Lab", [_beacon("AnomalyGenerator")], []),
+        ("Artifact Lab", [_beacon("ArtifactLab")], []),
+        ("Robotics", [_beacon("Robotics")], []),
+        ("Research Director's Office and Servers", [_beacon("RDRoom")], []),
+        ("AI Core (Station AI)", [_beacon("AICore")], []),
+        ("Cyborg Bay", [_beacon("Robotics")], []))),
+    ("Medical", _group(
+        MEDICAL,
+        ("Treatment Ward (Medical Doctor)", [_beacon("Medbay")], ["MobMonkey"]),
+        ("Intern Training Room", [_beacon("Medbay")], ["MobMonkey"]),
+        ("Chemistry Lab (Chemist)", [_beacon("Chemistry")], []),
+        ("Cryo and Stasis", [_beacon("Cryonics")], []),
+        ("Paramedic Bay and Morgue", [_beacon("Morgue")], []),
+        ("Chief Medical Officer's Office", [_beacon("CMORoom")], []),
+        ("Operating Theatre and Implants", [_beacon("Medbay")], ["MobMonkey", "TrackingImplanter", "MindShieldImplanter"]))),
+    ("Cargo", _group(
+        CARGO,
+        ("Cargo Bay (Cargo Technician)", [_beacon("CargoBay")], []),
+        ("Quartermaster's Office", [_beacon("QMRoom")], []),
+        ("Salvage Prep (Salvage Specialist)", [_beacon("Salvage")], []),
+        ("Mining Field", [_beacon("Salvage")], []))),
+    ("Service: Food", _group(
+        FOOD,
+        ("Kitchen (Chef)", [_beacon("Kitchen")], []),
+        ("Bar (Bartender)", [_beacon("Bar")], []),
+        ("Hydroponics (Botanist)", [_beacon("Botany")], []),
+        ("Service Counter (Service Worker)", [_beacon("Bar")], []))),
+    ("Service: Culture", _group(
+        CULTURE,
+        ("Janitor's Closet (Janitor)", [_beacon("JanitorsCloset")], []),
+        ("Messy Room (Janitor practice)", [_beacon("JanitorsCloset")], []),
+        ("Chapel (Chaplain)", [_beacon("Chapel")], []),
+        ("Library (Librarian)", [], []),
+        ("Theater (Clown and Mime)", [], []),
+        ("Music Room (Musician)", [], ["AcousticGuitarInstrument", "ViolinInstrument"]))),
+    ("Civilian", _group(
+        CIVILIAN,
+        ("Crew Lounge (Passenger)", [_beacon("Dorms")], []),
+        ("Psychologist's Office", [], []),
+        ("Newsroom (Reporter)", [_beacon("Reporter")], []))),
+    ("Antagonists", _group(
+        THREATS,
+        ("Traitor", [_beacon("Dorms")], []),
+        ("Thief", [_beacon("Dorms")], []),
+        ("Changeling", [_beacon("Dorms")], ["MobMonkey"]),
+        ("Head Revolutionary", [_beacon("Dorms")], []),
+        ("Zombies", [_beacon("Dorms")], ["MobMonkey"]),
+        ("Paradox Clone", [_beacon("Dorms")], []))
+     + _group(
+        OUTSIDERS,
+        ("Nuclear Operative", [_beacon("Evac")], []),
+        ("Space Ninja", [_beacon("Evac")], []),
+        ("Wizard", [_beacon("Evac")], []),
+        ("Pirate", [_beacon("Evac")], []),
+        ("Other Threats", [_beacon("Evac")], []))),
+    ("Antagonist Awareness", _group(
+        AWARENESS,
+        ("Spotting Antagonists (for crew)", [_beacon("CargoReception")], []),
+        ("Recognising Threats", [_beacon("CargoReception")], []),
+        ("Reporting and Staying Safe", [_beacon("CargoReception")], []),
+        ("Security Response", ["SpawnPointSecurityOfficer", _beacon("Armory")], ["MindShieldImplanter"]),
+        ("Medical Response", ["SpawnPointMedicalDoctor", _beacon("Medbay")], []),
+        ("Engineering Response", ["SpawnPointStationEngineer", _beacon("Engineering")], ["TrainingBomb"]),
+        ("Command Response", ["SpawnPointCaptain", _beacon("Bridge")], []))),
+]
+
+SALVAGE_DOCK_TITLE = "Salvage Dock"

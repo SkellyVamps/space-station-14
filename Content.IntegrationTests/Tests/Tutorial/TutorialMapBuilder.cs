@@ -2,35 +2,31 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Numerics;
 using System.Text.Json;
 using Content.IntegrationTests.Fixtures;
 using Content.IntegrationTests.Fixtures.Attributes;
-using Content.Server.Atmos.EntitySystems;
-using Content.Shared.Atmos.Components;
+using Content.Server.Atmos.Components;
+using Content.Server.Shuttles.Components;
 using Content.Shared.CCVar;
-using Content.Shared.DeviceLinking.Systems;
-using Content.Shared.Gravity;
-using Content.Shared.Maps;
+using Content.Shared.Doors.Components;
 using Content.Shared.Paper;
 using Content.Shared.Station.Components;
-using Content.Shared.Tutorial;
-using Content.Shared.Atmos.Components;
-using Content.Shared.Atmos.Piping.Unary.Components;
-using Content.Shared.Decals;
-using Content.Server.Decals;
-using Content.Shared.Teleportation.Systems;
+using Robust.Shared.EntitySerialization;
 using Robust.Shared.EntitySerialization.Systems;
 using Robust.Shared.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Maths;
+using Robust.Shared.Physics.Components;
 using Robust.Shared.Prototypes;
+using Robust.Shared.Utility;
 
 namespace Content.IntegrationTests.Tests.Tutorial;
 
 /// <summary>
-/// Builds Resources/Maps/tutorial.yml from the layout JSON written by Tools/tutorial_map/generate.py.
+/// Builds Resources/Maps/tutorial.yml from the layout JSON written by Tools/tutorial_map/generate.py:
+/// it loads Box Station and puts each lesson (a table of numbered papers, plus any practice props) on free floor
+/// in its real room, found by the room's anchor: the job's spawn point or the room's navigation beacon.
 /// This is a tool, not a regular test: it only runs when asked for by name, e.g.
 /// <c>dotnet test Content.IntegrationTests --filter "FullyQualifiedName~TutorialMapBuilder"</c>
 /// with TUTORIAL_LAYOUT and TUTORIAL_OUTPUT set to file paths.
@@ -41,11 +37,13 @@ public sealed class TutorialMapBuilder : GameTest
 {
     public override PoolSettings PoolSettings => new() { Dirty = true };
 
-    private sealed record LayoutEntity(string P, float X, float Y, float R, string? Paper, string? Name, string? Key, string? LinkTo, string? Portal, int[]? Reset, bool? Anchor, bool? PumpOn, float? TargetTemperature);
+    private sealed record LessonItem(string P, string? Paper, string? Name, bool? Table);
 
-    private sealed record LayoutDecal(string Id, float X, float Y, string? Color, float R);
+    private sealed record Lesson(string Title, List<string> Anchors, List<LessonItem> Items);
 
-    private sealed record Layout(string StationId, string GridName, List<List<JsonElement>> Tiles, List<LayoutEntity> Ents, List<LayoutDecal>? Decals);
+    private sealed record DockSwap(string Proto, string Near);
+
+    private sealed record Layout(string StationId, string BaseMap, int Rtgs, DockSwap? SalvageDock, List<Lesson> Overlays);
 
     [Test]
     [EnsureCVar(Side.Server, typeof(CCVars), nameof(CCVars.GridFill), false)]
@@ -63,98 +61,247 @@ public sealed class TutorialMapBuilder : GameTest
         var server = Pair.Server;
         var entMan = server.ResolveDependency<IEntityManager>();
         var protoMan = server.ResolveDependency<IPrototypeManager>();
-        var tileDefs = server.ResolveDependency<ITileDefinitionManager>();
         var mapSys = entMan.System<SharedMapSystem>();
         var xformSys = entMan.System<SharedTransformSystem>();
         var paperSys = entMan.System<PaperSystem>();
-        var atmosSys = entMan.System<AtmosphereSystem>();
         var metaSys = entMan.System<MetaDataSystem>();
         var loader = entMan.System<MapLoaderSystem>();
-        var decalSys = entMan.System<DecalSystem>();
-        var linkSys = entMan.System<DeviceLinkSystem>();
-        var portalLinkSys = entMan.System<LinkedEntitySystem>();
 
         // Fail early, with every bad id at once, instead of on the first spawn.
-        var unknown = layout.Ents.Select(e => e.P).Distinct().Where(p => !protoMan.HasIndex<EntityPrototype>(p)).ToList();
-        var unknownTiles = layout.Tiles.Select(t => t[2].GetString()!).Distinct().Where(t => !tileDefs.TryGetDefinition(t, out _)).ToList();
+        var unknown = layout.Overlays.SelectMany(o => o.Items.Select(i => i.P).Concat(o.Anchors))
+            .Append(layout.SalvageDock?.Proto ?? "Table")
+            .Distinct().Where(p => !protoMan.HasIndex<EntityPrototype>(p)).ToList();
         Assert.That(unknown, Is.Empty, $"Unknown entity prototypes: {string.Join(", ", unknown)}");
-        Assert.That(unknownTiles, Is.Empty, $"Unknown tiles: {string.Join(", ", unknownTiles)}");
-        var unknownDecals = (layout.Decals ?? new()).Select(d => d.Id).Distinct().Where(d => !protoMan.HasIndex<DecalPrototype>(d)).ToList();
-        Assert.That(unknownDecals, Is.Empty, $"Unknown decals: {string.Join(", ", unknownDecals)}");
 
         await server.WaitAssertion(() =>
         {
-            var mapUid = mapSys.CreateMap(out var mapId, runMapInit: false);
-            var grid = mapSys.CreateGridEntity(mapId);
-            metaSys.SetEntityName(grid, layout.GridName);
+            var opts = DeserializationOptions.Default with { InitializeMaps = false };
+            Assert.That(loader.TryLoadMap(new ResPath(layout.BaseMap), out var map, out var grids, opts),
+                $"Could not load the base map {layout.BaseMap}.");
+            var grid = grids!.OrderByDescending(g => g.Comp.LocalAABB.Width * g.Comp.LocalAABB.Height).First();
+            var placer = new RoomPlacer(entMan, mapSys, grid);
 
-            var tiles = layout.Tiles
-                .Select(t => (new Vector2i(t[0].GetInt32(), t[1].GetInt32()), new Tile(tileDefs[t[2].GetString()!].TileId)))
-                .ToList();
-            mapSys.SetTiles(grid, tiles);
-
-            var keyed = new Dictionary<string, EntityUid>();
-            var links = new List<(EntityUid Source, string Sink)>();
-            var portals = new List<(EntityUid A, string B)>();
-
-            foreach (var e in layout.Ents)
+            // Box's dock nearest Salvage becomes one that docks a mining shuttle at round start.
+            if (layout.SalvageDock is { } dockSwap)
             {
-                var uid = entMan.SpawnEntity(e.P, new EntityCoordinates(grid, new Vector2(e.X, e.Y)));
-                if (e.R != 0)
-                    xformSys.SetLocalRotation(uid, new Angle(e.R));
-                if (e.Name != null)
-                    metaSys.SetEntityName(uid, e.Name);
-                if (e.Paper != null && entMan.TryGetComponent(uid, out PaperComponent? paper))
-                    paperSys.SetContent((uid, paper), e.Paper);
-                if (e.Key != null)
-                    keyed[e.Key] = uid;
-                if (e.LinkTo != null)
-                    links.Add((uid, e.LinkTo));
-                if (e.Portal != null)
-                    portals.Add((uid, e.Portal));
-                // Starting settings that real maps store per entity, like a pump left running.
-                if (e.PumpOn == true)
-                    entMan.GetComponent<GasPressurePumpComponent>(uid).Enabled = true;
-                if (e.TargetTemperature is { } temperature)
-                    entMan.GetComponent<GasThermoMachineComponent>(uid).TargetTemperature = temperature;
-                if (e.Anchor == true)
-                    xformSys.AnchorEntity(uid);
-                if (e.Reset is { Length: 4 } r)
-                    entMan.GetComponent<TutorialRoomResetComponent>(uid).Bounds = new Box2(r[0], r[1], r[2] + 1, r[3] + 1);
+                var near = placer.FindAnchor(new[] { dockSwap.Near });
+                Assert.That(near, Is.Not.Null, $"No {dockSwap.Near} on the base map.");
+                var docks = entMan.EntityQuery<DockingComponent, TransformComponent>(true)
+                    .Where(d => d.Item2.GridUid == grid.Owner && d.Item2.Anchored && !entMan.HasComponent<GridFillComponent>(d.Item1.Owner))
+                    .OrderBy(d => (mapSys.TileIndicesFor(grid, grid, d.Item2.Coordinates) - near!.Value).LengthSquared)
+                    .ToList();
+                Assert.That(docks, Is.Not.Empty, "The base map has no free docking airlock.");
+                var (_, dockXform) = docks[0];
+                var coords = dockXform.Coordinates;
+                var rotation = dockXform.LocalRotation;
+                entMan.DeleteEntity(docks[0].Item1.Owner);
+                var swapped = entMan.SpawnEntity(dockSwap.Proto, coords);
+                xformSys.SetLocalRotation(swapped, rotation);
             }
 
-            // Consoles such as cargo orders or artifact analysis only work when linked to their machine.
-            foreach (var (source, sink) in links)
+            foreach (var lesson in layout.Overlays)
             {
-                Assert.That(keyed.ContainsKey(sink), $"Link target {sink} was never spawned.");
-                linkSys.LinkDefaults(null, source, keyed[sink]);
+                var anchor = placer.FindAnchor(lesson.Anchors);
+                Assert.That(anchor, Is.Not.Null, $"No anchor for {lesson.Title}: none of {string.Join(", ", lesson.Anchors)} is on the base map.");
+                var spots = new Queue<Vector2i>(placer.FreeTiles(anchor!.Value, placer.FloodRoom(anchor.Value)));
+                Vector2i? tableSpot = null;
+
+                foreach (var item in lesson.Items)
+                {
+                    Vector2i spot;
+                    if (item.Paper != null && tableSpot != null)
+                    {
+                        spot = tableSpot.Value;   // papers share the lesson table
+                    }
+                    else
+                    {
+                        do
+                        {
+                            if (spots.Count == 0)
+                            {
+                                // A full room: spill over to the nearest free floor, through its door if need be.
+                                foreach (var t in placer.FreeTilesNear(anchor.Value))
+                                    spots.Enqueue(t);
+                            }
+
+                            Assert.That(spots.Count, Is.GreaterThan(0), $"No free floor near {lesson.Title} for {item.P}.");
+                            spot = spots.Dequeue();
+                        } while (!placer.Take(spot));
+                    }
+
+                    var uid = entMan.SpawnEntity(item.P, mapSys.GridTileToLocal(grid, grid, spot));
+                    if (item.Table == true)
+                        tableSpot = spot;
+                    if (item.Name != null)
+                        metaSys.SetEntityName(uid, item.Name);
+                    if (item.Paper != null && entMan.TryGetComponent(uid, out PaperComponent? paper))
+                        paperSys.SetContent((uid, paper), item.Paper);
+                }
             }
 
-            foreach (var d in layout.Decals ?? new())
-            {
-                var color = d.Color != null ? Color.FromHex(d.Color) : (Color?) null;
-                Assert.That(decalSys.TryAddDecal(d.Id, new EntityCoordinates(grid, new Vector2(d.X, d.Y)), out _, color, new Angle(d.R), cleanable: true),
-                    $"Could not place decal {d.Id} at {d.X},{d.Y}.");
-            }
-
-            // Portal pairs, linked both ways like the debug map's gateways.
-            foreach (var (a, b) in portals)
-            {
-                Assert.That(keyed.ContainsKey(b), $"Portal partner {b} was never spawned.");
-                Assert.That(portalLinkSys.TryLink(a, keyed[b]), $"Could not link portal to {b}.");
-            }
+            // Box starts on stored power. RTGs on its HV network keep it running for a long solo session.
+            var placed = placer.PlaceOnCable("CableHV", "GeneratorRTG", layout.Rtgs);
+            Assert.That(placed, Is.EqualTo(layout.Rtgs), $"Only found room for {placed} of {layout.Rtgs} RTGs on the base map's HV network.");
 
             // BecomesStation is "mapping only"; this tool is a mapper, so it sets the id directly.
 #pragma warning disable RA0002
             entMan.EnsureComponent<BecomesStationComponent>(grid).Id = layout.StationId;
 #pragma warning restore RA0002
-            entMan.EnsureComponent<GravityComponent>(grid);
-            var atmos = entMan.EnsureComponent<GridAtmosphereComponent>(grid);
-            entMan.EnsureComponent<GasTileOverlayComponent>(grid);
-            atmosSys.RebuildGridAtmosphere((grid.Owner, atmos, entMan.GetComponent<MapGridComponent>(grid)));
 
             using var writer = new StreamWriter(outputPath!);
-            Assert.That(loader.TrySaveMap(mapUid, writer), "Saving the tutorial map failed.");
+            Assert.That(loader.TrySaveMap(map!.Value.Owner, writer), "Saving the tutorial map failed.");
         });
+    }
+
+    /// <summary>
+    /// Finds room on an existing map: the room around an anchor entity (bounded by walls, windows and doors) and
+    /// free floor in and near it.
+    /// </summary>
+    private sealed class RoomPlacer
+    {
+        private const int MaxRoomTiles = 400;
+
+        private static readonly Vector2i[] Cardinals = { Vector2i.Up, Vector2i.Down, Vector2i.Left, Vector2i.Right };
+
+        private readonly IEntityManager _entMan;
+        private readonly SharedMapSystem _map;
+        private readonly Entity<MapGridComponent> _grid;
+        private readonly HashSet<Vector2i> _taken = new();
+
+        public RoomPlacer(IEntityManager entMan, SharedMapSystem map, Entity<MapGridComponent> grid)
+        {
+            _entMan = entMan;
+            _map = map;
+            _grid = grid;
+        }
+
+        /// <summary>Marks a tile as used so later lessons nearby do not stack on it.</summary>
+        public bool Take(Vector2i tile) => _taken.Add(tile);
+
+        /// <summary>The tile of the first entity of the first prototype in the list that the map has.</summary>
+        public Vector2i? FindAnchor(IEnumerable<string> protos)
+        {
+            foreach (var proto in protos)
+            {
+                // The map is not initialized yet, so its entities are paused: include them.
+                var found = _entMan.EntityQuery<MetaDataComponent, TransformComponent>(true)
+                    .Where(x => x.Item1.EntityPrototype?.ID == proto && x.Item2.GridUid == _grid.Owner)
+                    .OrderBy(x => x.Item1.Owner.Id)
+                    .Select(x => (Vector2i?) _map.TileIndicesFor(_grid, _grid, x.Item2.Coordinates))
+                    .FirstOrDefault();
+                if (found != null)
+                    return found;
+            }
+
+            return null;
+        }
+
+        /// <summary>Tiles reachable from the anchor without crossing a wall, window or door.</summary>
+        public List<Vector2i> FloodRoom(Vector2i start)
+        {
+            var room = new List<Vector2i>();
+            var seen = new HashSet<Vector2i> { start };
+            var queue = new Queue<Vector2i>();
+            queue.Enqueue(start);
+            while (queue.Count > 0 && room.Count < MaxRoomTiles)
+            {
+                var tile = queue.Dequeue();
+                room.Add(tile);
+                foreach (var dir in Cardinals)
+                {
+                    var next = tile + dir;
+                    if (seen.Add(next) && IsFloor(next) && !Blocks(next))
+                        queue.Enqueue(next);
+                }
+            }
+
+            return room;
+        }
+
+        /// <summary>Open floor in the room, nearest the anchor first, never next to a door.</summary>
+        public List<Vector2i> FreeTiles(Vector2i anchor, List<Vector2i> room) => room
+            .Where(t => !_taken.Contains(t) && !HasSolid(t) && !NextToDoor(t))
+            .OrderBy(t => (t - anchor).LengthSquared)
+            .ToList();
+
+        /// <summary>Free floor within a short walk of the anchor, passing through doors but not walls.</summary>
+        public List<Vector2i> FreeTilesNear(Vector2i start)
+        {
+            var found = new List<Vector2i>();
+            var seen = new HashSet<Vector2i> { start };
+            var queue = new Queue<(Vector2i Tile, int Steps)>();
+            queue.Enqueue((start, 0));
+            while (queue.Count > 0)
+            {
+                var (tile, steps) = queue.Dequeue();
+                if (!_taken.Contains(tile) && !HasSolid(tile) && !NextToDoor(tile))
+                    found.Add(tile);
+                if (steps >= 20)
+                    continue;
+                foreach (var dir in Cardinals)
+                {
+                    var next = tile + dir;
+                    if (seen.Add(next) && IsFloor(next) && !IsWall(next))
+                        queue.Enqueue((next, steps + 1));
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>Spawns up to <paramref name="count"/> machines on free tiles that have the given cable.</summary>
+        public int PlaceOnCable(string cable, string proto, int count)
+        {
+            var spots = _entMan.EntityQuery<MetaDataComponent, TransformComponent>(true)
+                .Where(x => x.Item1.EntityPrototype?.ID == cable && x.Item2.GridUid == _grid.Owner)
+                .Select(x => _map.TileIndicesFor(_grid, _grid, x.Item2.Coordinates))
+                .Where(t => !_taken.Contains(t) && !HasSolid(t) && !NextToDoor(t) && IsFloor(t))
+                .OrderBy(t => t.X).ThenBy(t => t.Y)
+                .ToList();
+            var placed = 0;
+            foreach (var tile in spots)
+            {
+                if (placed == count)
+                    break;
+                // Keep RTGs apart so they never wall off a corridor.
+                if (Neighbours(tile).Any(n => _taken.Contains(n)))
+                    continue;
+                _taken.Add(tile);
+                _entMan.SpawnEntity(proto, _map.GridTileToLocal(_grid, _grid, tile));
+                placed++;
+            }
+
+            return placed;
+        }
+
+        private static IEnumerable<Vector2i> Neighbours(Vector2i t)
+        {
+            for (var dx = -1; dx <= 1; dx++)
+            for (var dy = -1; dy <= 1; dy++)
+                if (dx != 0 || dy != 0)
+                    yield return t + new Vector2i(dx, dy);
+        }
+
+        private bool IsFloor(Vector2i tile) => !_map.GetTileRef(_grid, _grid, tile).Tile.IsEmpty;
+
+        private IEnumerable<EntityUid> Anchored(Vector2i tile)
+        {
+            var e = _map.GetAnchoredEntitiesEnumerator(_grid, _grid, tile);
+            while (e.MoveNext(out var uid))
+                yield return uid.Value;
+        }
+
+        private bool Blocks(Vector2i tile) => Anchored(tile).Any(u => _entMan.HasComponent<AirtightComponent>(u));
+
+        private bool IsWall(Vector2i tile) =>
+            Anchored(tile).Any(u => _entMan.HasComponent<AirtightComponent>(u)) &&
+            !Anchored(tile).Any(u => _entMan.HasComponent<DoorComponent>(u));
+
+        private bool HasSolid(Vector2i tile) => Anchored(tile).Any(u =>
+            _entMan.TryGetComponent(u, out PhysicsComponent? body) && body.CanCollide && body.Hard ||
+            _entMan.HasComponent<AirtightComponent>(u));
+
+        private bool NextToDoor(Vector2i tile) =>
+            Cardinals.Append(Vector2i.Zero).Any(d => Anchored(tile + d).Any(u => _entMan.HasComponent<DoorComponent>(u)));
     }
 }
