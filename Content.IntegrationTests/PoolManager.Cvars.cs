@@ -33,6 +33,7 @@ public static partial class PoolManager
         // Voice tests use a stand-in for speech recognition; never download or run the real model.
         (CCVars.VoiceTranscribe.Name, "false"),
         (CCVars.AutosaveEnabled.Name, "false"),
+        (CCVars.PathfindingEnabled.Name, "false"),
         (CCVars.InteractionRateLimitCount.Name, "9999999"),
         (CCVars.InteractionRateLimitPeriod.Name, "0.1"),
         (CCVars.MovementMobPushing.Name, "false"),

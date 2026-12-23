@@ -490,12 +490,17 @@ public enum LogType
     SiliconLaw = 105,
 
     /// <summary>
+    /// A player has withdrawn from a store
+    /// </summary>
+    StoreWithdrawal = 106,
+
+    /// <summary>
     /// Voice chat moderation and abuse (never voice content).
     /// </summary>
-    Voice = 106,
+    Voice = 107,
 
     /// <summary>
     /// What a player said over voice chat, converted to text by the server's speech recognition.
     /// </summary>
-    VoiceTranscript = 107,
+    VoiceTranscript = 108,
 }

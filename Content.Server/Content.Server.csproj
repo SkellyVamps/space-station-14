@@ -26,9 +26,6 @@
     <ProjectReference Include="..\Content.Shared\Content.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Folder Include="EntityEffects\" />
-  </ItemGroup>
-  <ItemGroup>
     <!-- The voice webpage, served by VoiceWebManager at /voice. -->
     <EmbeddedResource Include="Voice\External\Web\*" LogicalName="VoiceWeb.%(Filename)%(Extension)" />
   </ItemGroup>
