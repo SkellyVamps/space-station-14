@@ -10,6 +10,20 @@
 
 - type: entity
   parent: BasePDACartridge
+  id: HeadsetChannelsCartridge
+  name: headset channels cartridge
+  description: A program for choosing which radio channels you talk and listen on by voice.
+  components:
+  - type: Sprite
+    state: cart-y
+  - type: UIFragment
+    ui: !type:HeadsetChannelsUi
+  - type: Cartridge
+    programName: headset-channels-program-name
+    icon: Interface/Voice/microphone.png
+
+- type: entity
+  parent: BasePDACartridge
   id: NotekeeperCartridge
   name: notekeeper cartridge
   description: A program for keeping notes.

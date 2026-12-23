@@ -51,7 +51,6 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
 
     private readonly List<HeardVoice> _heard = new();
     private readonly List<VoicePanelSpeaker> _panelSpeakers = new();
-    private readonly List<ProtoId<RadioChannelPrototype>> _noChannels = new();
     private readonly HashSet<string> _muted = new();
     private readonly Dictionary<string, float> _volumeScratch = new();
     private TimeSpan? _saveAt;
@@ -78,8 +77,9 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
         Subs.CVar(_cfg, CCVars.VoiceEnabled, v => _serverEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioEnabled, v => _radioEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioMutedChannels, OnMutedChannelsChanged, true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioPrimaryEar, v => _primaryEar = VoicePlaybackSystem.ToEar(v), true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioSecondaryEar, v => _secondaryEar = VoicePlaybackSystem.ToEar(v), true);
         Subs.CVar(_cfg, CCVars.VoiceRadioPanelPosition, _ => PlacePanel());
-        Subs.CVar(_cfg, CCVars.VoiceRadioPanelExpanded, v => _panel?.SetExpanded(v));
     }
 
     public override void Shutdown()
@@ -153,11 +153,41 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
 
     private void SendMutedChannels()
     {
+        _sentMuted.Clear();
+        _sentValid = false;
+        SyncServerMuted();
+    }
+
+    /// <summary>
+    /// Tells the server the channels we don't want voice on: the ones turned off in the channel list, and a primary
+    /// or secondary channel whose ears are set to off. Only sends when that changed.
+    /// </summary>
+    private void SyncServerMuted()
+    {
         if (!_net.IsConnected || _player.LocalSession?.Status != SessionStatus.InGame)
             return;
 
-        RaiseNetworkEvent(new VoiceSetRadioMutedChannelsEvent(new List<string>(_muted)));
+        _mutedScratch.Clear();
+        _mutedScratch.UnionWith(_muted);
+        if (_primaryEar == VoiceEar.Off && _playback.GetPrimaryChannel() is { } primary)
+            _mutedScratch.Add(primary);
+        if (_secondaryEar == VoiceEar.Off && _playback.GetSecondaryChannel() is { } secondary)
+            _mutedScratch.Add(secondary);
+
+        if (_sentValid && _sentMuted.SetEquals(_mutedScratch))
+            return;
+
+        _sentMuted.Clear();
+        _sentMuted.UnionWith(_mutedScratch);
+        _sentValid = true;
+        RaiseNetworkEvent(new VoiceSetRadioMutedChannelsEvent(new List<string>(_sentMuted)));
     }
+
+    private readonly HashSet<string> _sentMuted = new();
+    private readonly HashSet<string> _mutedScratch = new();
+    private bool _sentValid;
+    private VoiceEar _primaryEar = VoiceEar.Both;
+    private VoiceEar _secondaryEar = VoiceEar.Both;
 
     /// <summary>
     /// Whether the player chose not to hear voice on <paramref name="channel"/>.
@@ -225,6 +255,8 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
             _cfg.SaveToFile();
         }
 
+        SyncServerMuted();
+
         // Always available in game, whether or not you have a radio right now; the player hides it with its key.
         var show = _showPanel && _clientEnabled && _serverEnabled && _player.LocalEntity != null;
 
@@ -245,16 +277,8 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
             PlacePanel();
         }
 
-        TryComp(_player.LocalEntity, out VoiceSpeakerComponent? speaker);
         CollectPanelSpeakers();
-
         _panel.UpdateSpeakers(_panelSpeakers, frameTime);
-        _panel.UpdateControls(_transmit.Range, VoiceIndicatorOverlay.RangeColor(_transmit.Range), _transmit.SelfMuted,
-            _transmit.AdminMuted, _transmit.AdminMuteExpires is { } expires ? expires - _timing.RealTime : null,
-            _timing.RealTime.TotalSeconds);
-        _panel.UpdateChannels(speaker?.ListenChannels ?? _noChannels, speaker?.RadioChannels ?? _noChannels,
-            speaker?.DefaultRadioChannel, _transmit.SelectedRadioChannel, c => !IsListening(c),
-            _playback.GetChannelVolume);
     }
 
     private void CollectPanelSpeakers()
@@ -361,8 +385,7 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
 
     private void CreatePanel()
     {
-        _panel = new VoiceRadioPanel(_proto);
-        _panel.SetExpanded(_cfg.GetCVar(CCVars.VoiceRadioPanelExpanded));
+        _panel = new VoiceRadioPanel();
 
         _panel.Moved += position =>
         {
@@ -375,18 +398,7 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
             _cfg.SaveToFile();
         };
 
-        _panel.ExpandedChanged += expanded =>
-        {
-            _cfg.SetCVar(CCVars.VoiceRadioPanelExpanded, expanded);
-            _cfg.SaveToFile();
-        };
-
-        _panel.ListenToggled += SetListening;
-        _panel.RangeSelected += _transmit.SetRange;
-        _panel.MutePressed += () => _transmit.SetSelfMuted(!_transmit.SelfMuted);
-        _panel.VolumeChanged += SetChannelVolume;
         _ui.WindowRoot.OnResized += PlacePanel;
-        _panel.TalkChannelSelected += channel => _transmit.SelectedRadioChannel = channel;
     }
 
     /// <summary>

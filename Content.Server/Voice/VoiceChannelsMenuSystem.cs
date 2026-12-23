@@ -1,0 +1,150 @@
+using Content.Shared.CCVar;
+using Content.Shared.Interaction;
+using Content.Shared.Interaction.Events;
+using Content.Shared.Radio.Components;
+using Content.Shared.Voice;
+using Content.Shared.Voice.Components;
+using Robust.Server.Player;
+using Robust.Shared.Configuration;
+using Robust.Shared.Enums;
+using Robust.Shared.Network;
+using Robust.Shared.Player;
+using Robust.Shared.Timing;
+
+namespace Content.Server.Voice;
+
+/// <summary>
+/// Server side of the Headset channels menu (the voice PDA program): using your headset opens it, and while it's open
+/// it shows how many people listen on each channel.
+/// </summary>
+public sealed partial class VoiceChannelsMenuSystem : EntitySystem
+{
+    [Dependency] private IConfigurationManager _cfg = default!;
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private VoiceSystem _voice = default!;
+
+    /// <summary>
+    /// A client asking more often than this gets the counts it already has.
+    /// </summary>
+    private static readonly TimeSpan MinRequestInterval = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// Counting walks every player, so it's done at most this often and shared by everyone asking.
+    /// </summary>
+    private static readonly TimeSpan CountInterval = TimeSpan.FromSeconds(1);
+
+    private readonly Dictionary<NetUserId, TimeSpan> _lastRequest = new();
+    private readonly Dictionary<string, int> _counts = new();
+    private TimeSpan? _countedAt;
+    private bool _enabled;
+
+    public override void Initialize()
+    {
+        base.Initialize();
+
+        SubscribeLocalEvent<HeadsetComponent, UseInHandEvent>(OnUseInHand);
+        SubscribeLocalEvent<HeadsetComponent, ActivateInWorldEvent>(OnActivate);
+        SubscribeNetworkEvent<VoiceRequestChannelCountsEvent>(OnRequestCounts);
+
+        _players.PlayerStatusChanged += OnPlayerStatusChanged;
+        Subs.CVar(_cfg, CCVars.VoiceEnabled, v => _enabled = v, true);
+    }
+
+    public override void Shutdown()
+    {
+        base.Shutdown();
+        _players.PlayerStatusChanged -= OnPlayerStatusChanged;
+    }
+
+    private void OnPlayerStatusChanged(object? sender, SessionStatusEventArgs e)
+    {
+        if (e.NewStatus == SessionStatus.Disconnected)
+            _lastRequest.Remove(e.Session.UserId);
+    }
+
+    #region Opening from the headset
+
+    private void OnUseInHand(Entity<HeadsetComponent> ent, ref UseInHandEvent args)
+    {
+        if (args.Handled)
+            return;
+
+        args.Handled = TryOpenMenu(args.User);
+    }
+
+    private void OnActivate(Entity<HeadsetComponent> ent, ref ActivateInWorldEvent args)
+    {
+        if (args.Handled || !args.Complex)
+            return;
+
+        // Only your own headset (worn or held): one on a table is picked up as usual.
+        if (Transform(ent.Owner).ParentUid != args.User)
+            return;
+
+        args.Handled = TryOpenMenu(args.User);
+    }
+
+    /// <summary>
+    /// Opens <paramref name="user"/>'s Headset channels menu on their screen.
+    /// </summary>
+    public bool TryOpenMenu(EntityUid user)
+    {
+        if (!_enabled || !TryComp(user, out ActorComponent? actor))
+            return false;
+
+        RaiseNetworkEvent(new VoiceOpenChannelsMenuEvent(), actor.PlayerSession);
+        return true;
+    }
+
+    #endregion
+
+    #region Listener counts
+
+    private void OnRequestCounts(VoiceRequestChannelCountsEvent ev, EntitySessionEventArgs args)
+    {
+        var now = _timing.RealTime;
+        var user = args.SenderSession.UserId;
+        if (_lastRequest.TryGetValue(user, out var last) && now - last < MinRequestInterval)
+            return;
+
+        _lastRequest[user] = now;
+
+        if (_countedAt is not { } counted || now - counted >= CountInterval)
+        {
+            _countedAt = now;
+            CountListeners(_counts);
+        }
+
+        RaiseNetworkEvent(new VoiceChannelCountsEvent(new Dictionary<string, int>(_counts)), args.SenderSession);
+    }
+
+    /// <summary>
+    /// How many players can hear each radio channel: in game, with a radio that receives it, and not muting it.
+    /// Observers hear everything and aren't counted.
+    /// </summary>
+    public void CountListeners(Dictionary<string, int> counts)
+    {
+        counts.Clear();
+        foreach (var session in _players.Sessions)
+        {
+            if (session.Status != SessionStatus.InGame
+                || session.AttachedEntity is not { } entity
+                || !TryComp(entity, out VoiceSpeakerComponent? speaker)
+                || speaker.Ghost)
+            {
+                continue;
+            }
+
+            foreach (var channel in speaker.ListenChannels)
+            {
+                if (_voice.IsRadioChannelMuted(session.UserId, channel.Id))
+                    continue;
+
+                counts[channel.Id] = counts.GetValueOrDefault(channel.Id) + 1;
+            }
+        }
+    }
+
+    #endregion
+}

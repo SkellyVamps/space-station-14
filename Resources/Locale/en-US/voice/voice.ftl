@@ -92,8 +92,8 @@ ui-options-voice-jitter-buffer = Network buffer (smoothness vs. delay)
 ui-options-voice-ducking = Lower game sounds while someone talks
 ui-options-voice-indicators = Show speaking indicators
 ui-options-voice-range-circle = Show how far your voice reaches (a circle while whispering, or when you switch)
-ui-options-voice-radio-panel = Show radio panel
-ui-options-voice-radio-panel-reset = Reset radio panel position
+ui-options-voice-radio-panel = Show who's talking panel
+ui-options-voice-radio-panel-reset = Reset who's talking panel position
 ui-options-voice-mute-hint = To mute or change the volume of a specific player, right click them and use the Voice menu.
 
 ui-options-voice-status-server-disabled = Voice chat is disabled on this server.
@@ -114,24 +114,39 @@ cmd-voiceradio-unavailable = You can't transmit on { $channel }.
 cmd-voiceradio-set = Radio push to talk now transmits on { $channel }.
 cmd-voiceradio-hint = <channel>
 
-## Radio panel
+## Who's talking panel
 
 voice-radio-panel-title = Voice
-voice-radio-panel-settings-tooltip = Choose which radio channels you hear and talk on. Drag the panel to move it; F4 hides it.
-voice-radio-panel-nobody = Nobody is talking
-voice-radio-panel-speaker = [{ $channel }] { $name }
-voice-radio-panel-unknown-speaker = Unknown
-voice-radio-panel-listen-header = Listen
-voice-radio-panel-listen-tooltip = Hear voice on { $channel }. Text messages on the channel are not affected.
-voice-radio-panel-talk = Talk on
-voice-radio-panel-talk-default = Default ({ $channel })
-voice-radio-panel-talk-none = None (no radio)
-voice-radio-panel-no-channels = No radio channels available
+voice-radio-panel-title-tooltip = Who is talking right now. Drag to move it; F4 hides it. Channels are in your PDA's Headset channels program, or use your headset.
+voice-radio-panel-volume-tooltip = Volume of { $channel } (middle is normal).
+
+## Headset channels (PDA program and headset menu)
+
+headset-channels-program-name = Headset channels
+voice-channels-title = Headset channels
+voice-channels-primary = Primary channel
+voice-channels-secondary = Secondary channel
+voice-channels-default = { $channel } (default)
+voice-channels-none = None
+voice-channels-clear-primary = Go back to your headset's default channel.
+voice-channels-clear-secondary = Stop using a secondary channel.
+voice-channels-no-radio = You have no radio. Put on a headset to talk on channels.
+voice-channels-key-tooltip = The key you hold to talk on this channel. Click, then press a new key (Escape cancels).
+voice-channels-key-press = Press a key...
+voice-channels-key-unbound = Unbound
+voice-channels-ear-left = Hear this channel in your left ear.
+voice-channels-ear-both = Hear this channel in both ears.
+voice-channels-ear-right = Hear this channel in your right ear.
+voice-channels-ear-off = Don't hear voice on this channel.
+voice-channels-row-tooltip = Click to talk on { $channel } with this side's key.
+voice-channels-row-listen-only = You can hear { $channel } but not talk on it.
+voice-channels-count-tooltip = People listening on this channel.
+voice-channels-listen-on = Hearing voice on this channel. Click to stop.
+voice-channels-listen-off = Not hearing voice on this channel. Click to hear it again.
 
 ## Top menu bar
 
-game-hud-open-voice-radio-panel-button-tooltip = Show or hide the radio panel (who is talking on the radio, which channels you hear and talk on).
-voice-radio-panel-volume-tooltip = Volume of { $channel } (middle is normal).
+game-hud-voice-mute-button-tooltip = Mute or unmute your microphone. Channels are in your PDA's Headset channels program, or use your headset.
 
 ## Voice presets (character editor)
 
@@ -195,3 +210,6 @@ ui-options-voice-external-disconnect = Use game microphone
 cmd-voicelink-desc = Uses the voice webpage or the Echoes Voice app as your microphone.
 cmd-voicelink-help = Usage: voicelink [open | copy | print | off]. open: open the voice page in your browser. copy: copy your link for the app. print: show your link. off: go back to the game's microphone.
 cmd-voicelink-copied = Your voice link is on the clipboard. Don't share it: it lets someone talk as you.
+
+cmd-voicechannels-desc = Opens the Headset channels menu: which radio channels you talk and listen on.
+cmd-voicechannels-help = Usage: voicechannels

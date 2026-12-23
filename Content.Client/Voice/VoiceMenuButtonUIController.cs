@@ -1,27 +1,20 @@
 using Content.Client.UserInterface.Controls;
 using Content.Client.UserInterface.Systems.MenuBar.Widgets;
-using Content.Shared.CCVar;
 using Robust.Client.UserInterface.Controllers;
 using Robust.Client.UserInterface.Controls;
-using Robust.Shared.Configuration;
+using Robust.Shared.Timing;
 
 namespace Content.Client.Voice;
 
 /// <summary>
-/// The microphone button in the top menu bar: shows or hides the radio panel, like its keybind.
+/// The microphone button in the top menu bar: mutes and unmutes your microphone, like its keybind, and shows pressed
+/// while muted. Channels are in the Headset channels PDA program.
 /// </summary>
 public sealed partial class VoiceMenuButtonUIController : UIController
 {
-    [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IEntityManager _entMan = default!;
 
     private MenuButton? VoiceButton => UIManager.GetActiveUIWidgetOrNull<GameTopMenuBar>()?.VoiceButton;
-
-    public override void Initialize()
-    {
-        base.Initialize();
-        _cfg.OnValueChanged(CCVars.VoiceShowRadioPanel, UpdatePressed);
-    }
 
     public void LoadButton()
     {
@@ -29,7 +22,6 @@ public sealed partial class VoiceMenuButtonUIController : UIController
             return;
 
         button.OnPressed += OnButtonPressed;
-        UpdatePressed(_cfg.GetCVar(CCVars.VoiceShowRadioPanel));
     }
 
     public void UnloadButton()
@@ -40,14 +32,24 @@ public sealed partial class VoiceMenuButtonUIController : UIController
         button.OnPressed -= OnButtonPressed;
     }
 
+    private VoiceTransmitSystem? Transmit =>
+        _entMan.EntitySysManager.TryGetEntitySystem(out VoiceTransmitSystem? transmit) ? transmit : null;
+
     private void OnButtonPressed(BaseButton.ButtonEventArgs args)
     {
-        _entMan.System<VoiceIndicatorSystem>().ToggleRadioPanel();
+        if (Transmit is { } transmit)
+            transmit.SetSelfMuted(!transmit.SelfMuted);
     }
 
-    private void UpdatePressed(bool shown)
+    public override void FrameUpdate(FrameEventArgs args)
     {
-        if (VoiceButton is { } button)
-            button.Pressed = shown;
+        base.FrameUpdate(args);
+
+        if (VoiceButton is not { } button || Transmit is not { } transmit)
+            return;
+
+        var muted = transmit.SelfMuted || transmit.AdminMuted;
+        if (button.Pressed != muted)
+            button.Pressed = muted;
     }
 }

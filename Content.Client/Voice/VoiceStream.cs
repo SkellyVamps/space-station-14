@@ -111,6 +111,11 @@ public sealed class VoiceStream : IDisposable
     public Vector2 Position;
 
     /// <summary>
+    /// Which ear hears it while <see cref="Global"/> (the player's radio columns put channels left or right).
+    /// </summary>
+    public VoiceEar Ear = VoiceEar.Both;
+
+    /// <summary>
     /// How loud what's playing right now is (smoothed), for the speaking indicators.
     /// </summary>
     public VoiceLevels Levels;
@@ -353,7 +358,8 @@ public sealed class VoiceStream : IDisposable
         Array.Copy(_pending, consumed, _pending, 0, _pendingCount - consumed);
         _pendingCount -= consumed;
 
-        var source = _audio.Play(_clip.AsSpan(0, lead + length), Rate, offset / (float) Rate, Global, Position);
+        var source = _audio.Play(_clip.AsSpan(0, lead + length), Rate, offset / (float) Rate, Global, Position,
+            Global ? Ear : VoiceEar.Both);
         if (source == null)
             return;
 
@@ -415,7 +421,20 @@ public interface IVoiceClipPlayer
     /// Starts playing <paramref name="samples"/> (mono, copied), <paramref name="startAt"/> seconds in.
     /// </summary>
     /// <returns>Null if no more sounds can play right now.</returns>
-    IVoiceClip? Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position);
+    /// <param name="ear">For a global clip, which ear hears it.</param>
+    IVoiceClip? Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position,
+        VoiceEar ear = VoiceEar.Both);
+}
+
+/// <summary>
+/// Which ear hears a radio channel. Off isn't played at all.
+/// </summary>
+public enum VoiceEar : byte
+{
+    Left = 0,
+    Both = 1,
+    Right = 2,
+    Off = 3,
 }
 
 public interface IVoiceClip : IDisposable
@@ -436,9 +455,32 @@ public interface IVoiceClip : IDisposable
 /// </summary>
 public sealed class EngineVoiceClipPlayer(IAudioManager audio) : IVoiceClipPlayer
 {
-    public IVoiceClip? Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position)
+    private short[] _stereo = Array.Empty<short>();
+
+    public IVoiceClip? Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position,
+        VoiceEar ear = VoiceEar.Both)
     {
-        var stream = audio.LoadAudioRaw(samples, 1, sampleRate);
+        AudioStream stream;
+        if (global && ear is VoiceEar.Left or VoiceEar.Right)
+        {
+            // One ear: a stereo clip with the other side silent. Stereo buffers are never positioned by OpenAL.
+            if (_stereo.Length < samples.Length * 2)
+                _stereo = new short[samples.Length * 2];
+
+            var side = ear == VoiceEar.Left ? 0 : 1;
+            Array.Clear(_stereo, 0, samples.Length * 2);
+            for (var i = 0; i < samples.Length; i++)
+            {
+                _stereo[i * 2 + side] = samples[i];
+            }
+
+            stream = audio.LoadAudioRaw(_stereo.AsSpan(0, samples.Length * 2), 2, sampleRate);
+        }
+        else
+        {
+            stream = audio.LoadAudioRaw(samples, 1, sampleRate);
+        }
+
         var source = audio.CreateAudioSource(stream);
         if (source == null)
         {

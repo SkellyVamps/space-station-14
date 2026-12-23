@@ -77,9 +77,26 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     private List<ProtoId<VoiceFilterPrototype>>? _testFilters;
 
     /// <summary>
-    /// Radio channel picked by the player for radio push to talk. Null uses the default channel.
+    /// Radio channel picked by the player for radio push to talk (the primary channel of the Headset channels menu).
+    /// Null uses the default channel. Remembered between rounds.
     /// </summary>
-    public ProtoId<RadioChannelPrototype>? SelectedRadioChannel { get; set; }
+    public ProtoId<RadioChannelPrototype>? SelectedRadioChannel
+    {
+        get => string.IsNullOrEmpty(_primaryChannel)
+            ? null
+            : (ProtoId<RadioChannelPrototype>?) new ProtoId<RadioChannelPrototype>(_primaryChannel);
+        set
+        {
+            var id = value?.Id ?? string.Empty;
+            if (id == _primaryChannel)
+                return;
+
+            _cfg.SetCVar(CCVars.VoiceRadioPrimaryChannel, id);
+            _cfg.SaveToFile();
+        }
+    }
+
+    private string _primaryChannel = string.Empty;
 
     /// <summary>
     /// Whether we are currently sending voice.
@@ -191,6 +208,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
         Subs.CVar(_cfg, CCVars.VoiceClientEnabled, v => _clientEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioEnabled, v => _radioEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceInputMode, v => _mode = (VoiceInputMode) Math.Clamp(v, 0, 1), true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioPrimaryChannel, v => _primaryChannel = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioKey2Channel, v => _radioKeyChannels[2] = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioKey3Channel, v => _radioKeyChannels[3] = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioKey4Channel, v => _radioKeyChannels[4] = v, true);

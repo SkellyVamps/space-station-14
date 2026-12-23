@@ -255,3 +255,25 @@ public sealed class VoiceExternalTestEvent(bool enabled, VoiceProfile? profile, 
     public VoiceProfile? Profile = profile;
     public List<ProtoId<VoiceFilterPrototype>>? Filters = filters;
 }
+
+/// <summary>
+/// Client asks how many people listen on each radio channel, for the Headset channels menu. Sent every few seconds
+/// while that menu is open.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VoiceRequestChannelCountsEvent : EntityEventArgs;
+
+/// <summary>
+/// How many players can hear each radio channel right now (with a headset or other radio, and not muted).
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VoiceChannelCountsEvent(Dictionary<string, int> counts) : EntityEventArgs
+{
+    public Dictionary<string, int> Counts = counts;
+}
+
+/// <summary>
+/// Server tells a player to open their Headset channels menu: they used their headset.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VoiceOpenChannelsMenuEvent : EntityEventArgs;

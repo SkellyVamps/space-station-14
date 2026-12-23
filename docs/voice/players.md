@@ -37,7 +37,7 @@ Everything else stays the same: talk with your push to talk keys **in the game**
 
 ### Whisper, talk, shout
 
-The bar at the top of the voice panel picks **Whisper** (only the people right next to you), **Talk** or **Shout**
+The bar at the top of Headset channels picks **Whisper** (only the people right next to you), **Talk** or **Shout**
 (across a room). While whispering, a blue circle around you shows how far you're heard; switching shows the new range
 for a moment (Options -> Voice can turn the circle off). Walls and doors still muffle you. You can also bind a key to it in
 Options -> Controls ("Voice: switch whisper / talk / shout"). It only changes your voice in person, not the radio.
@@ -60,7 +60,7 @@ and so on). A key set to a channel your character doesn't have just talks normal
 
 * An intercom or handheld radio with its **speaker** on plays its channel out loud. Everyone nearby hears it from the
   device, through walls and doors like normal speech, with the radio sound, whether or not they have a headset, and
-  even if they turned that channel off in the voice panel (that only silences their own headset).
+  even if they turned that channel off in Headset channels (that only silences their own headset).
   The intercom you're talking into doesn't play your own voice back.
 * To talk over an **intercom**, open it and **hold the "Hold to talk" button**. While it's held your voice goes out on
   the intercom's channel; no push to talk key needed. People next to you still hear you, a little quieter. Letting go,
@@ -68,26 +68,40 @@ and so on). A key set to a channel your character doesn't have just talks normal
 * A **handheld radio** with its **microphone** on broadcasts what people say near it on its channel, just like text
   chat.
 
-## Voice panel
+## Headset channels (PDA program)
+
+Every PDA has a **Headset channels** program, and **using your headset** opens the same menu in its own window: hold
+it and press the use key (Z), or press the activate key (E) on it while you wear it. The console command
+`voicechannels` opens it too.
+
+It has two sides, **Primary channel** on the left and **Secondary channel** on the right:
+
+* Each side has its own **push to talk key**, shown next to its title: the radio key for the primary channel, radio
+  key 2 for the secondary one. **Click the key and press a new one** to rebind it right there (Escape cancels); it's
+  saved like the controls menu.
+* Under the title is the channel that key talks on. Click a channel in that side's list to pick it. **✖** goes back to
+  your headset's default channel (primary) or clears it (secondary).
+* The four **headphone buttons** choose which ear hears that channel: left, both, right, or off. For example primary
+  in your left ear and secondary in your right, so you can tell them apart.
+* The **bar between the two sides** is each channel's volume (the mark is normal; drag up for louder).
+* The list shows every channel you can hear with **how many people listen on it**. Channels you can only hear are
+  grey. The headphones at the end of a row turn hearing voice on that channel on or off; text messages still show in
+  chat.
+* At the top: **whisper / talk / shout** and your **microphone mute**.
+
+The console command `voiceradio <channel>` also picks the primary channel.
+
+## Who's talking
 
 A small **Voice** panel shows a card for everyone you hear talking: people nearby, the radio, intercoms, and yourself
 at the bottom. Each card has their name, how you hear them (radio channel, "(speaker)" for an intercom, whisper or
 shout) in its colour, and a moving waveform of their voice. Cards stay a moment after someone stops, then fade.
-People nearby are only named if you can see them; otherwise they show as **Unknown**. It's there whenever you're in
-game, including as an observer, and also holds the whisper / talk / shout and mute buttons.
+People nearby are only named if you can see them; otherwise they show as **Unknown**.
 
-* **F4**, or the **microphone button** in the top menu bar, shows or hides it (change the key in Options -> Controls,
-  "Voice: show/hide voice panel"; the button shows the current key).
+* **F4** shows or hides it (change the key in Options -> Controls, "Voice: show/hide voice panel").
 * **Drag** it anywhere on the screen; it stays where you put it. Options -> Voice can also hide it or reset its
   position.
-* Press **+** to open its settings:
-  * **Talk on** picks the channel the radio key transmits on (or your headset's default). It says **None** when you
-    have nothing to talk into (no headset, observers, creatures).
-  * The slider next to each channel sets its volume (middle is normal).
-  * **Listen** lists the channels you can hear, the same ones you have in text chat (every channel as an observer).
-    Untick a channel to stop hearing voice on it. Text messages on that channel still show in chat.
-
-The console command `voiceradio <channel>` also picks the talk channel.
+* The **microphone button** in the top menu bar mutes and unmutes your microphone (it shows pressed while muted).
 
 ## Animals and other creatures that can't talk
 

@@ -1,6 +1,8 @@
 using System.Numerics;
 using Content.Shared.CCVar;
+using Content.Shared.Radio;
 using Content.Shared.Voice;
+using Content.Shared.Voice.Components;
 using Content.Shared.Voice.Dsp;
 using Robust.Client.Audio;
 using Robust.Client.Graphics;
@@ -32,6 +34,7 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private IEyeManager _eye = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
+    [Dependency] private Robust.Client.Player.IPlayerManager _player = default!;
 
     /// <summary>
     /// Built-in filter applied to ghosts heard by the living (only when the server allows that).
@@ -53,6 +56,10 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
     private float _radioVolume;
     private int _jitterMs;
     private string _radioFilter = string.Empty;
+    private string _primaryChannel = string.Empty;
+    private string _secondaryChannel = string.Empty;
+    private VoiceEar _primaryEar = VoiceEar.Both;
+    private VoiceEar _secondaryEar = VoiceEar.Both;
 
     public int StreamCount => _streams.Count;
 
@@ -81,6 +88,10 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
         Subs.CVar(_cfg, CCVars.VoiceRadioFilter, v => _radioFilter = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioMutedChannels, OnMutedRadioChannelsChanged, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioChannelVolumes, v => ParseChannelVolumes(v, _channelVolumes), true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioPrimaryChannel, v => _primaryChannel = v, true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioKey2Channel, v => _secondaryChannel = v, true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioPrimaryEar, v => _primaryEar = ToEar(v), true);
+        Subs.CVar(_cfg, CCVars.VoiceRadioSecondaryEar, v => _secondaryEar = ToEar(v), true);
 
         _net.Disconnect += OnDisconnect;
     }
@@ -126,6 +137,57 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
     }
 
     public bool IsRadioChannelMuted(string channel) => _mutedRadioChannels.Contains(channel);
+
+    public static VoiceEar ToEar(int value) => (VoiceEar) Math.Clamp(value, 0, 3);
+
+    /// <summary>
+    /// The primary channel of the Headset channels menu as it is right now: the one the player picked, if their radio
+    /// still has it, else their radio's default channel. Null without a radio.
+    /// </summary>
+    public string? GetPrimaryChannel()
+    {
+        if (!TryComp(_player.LocalEntity, out VoiceSpeakerComponent? speaker))
+            return null;
+
+        if (!string.IsNullOrEmpty(_primaryChannel)
+            && speaker.RadioChannels.Contains(new ProtoId<RadioChannelPrototype>(_primaryChannel)))
+        {
+            return _primaryChannel;
+        }
+
+        return speaker.DefaultRadioChannel?.Id;
+    }
+
+    /// <summary>
+    /// The secondary channel of the Headset channels menu, if the player picked one their radio has.
+    /// </summary>
+    public string? GetSecondaryChannel()
+    {
+        if (string.IsNullOrEmpty(_secondaryChannel) || !TryComp(_player.LocalEntity, out VoiceSpeakerComponent? speaker))
+            return null;
+
+        return speaker.RadioChannels.Contains(new ProtoId<RadioChannelPrototype>(_secondaryChannel))
+            ? _secondaryChannel
+            : null;
+    }
+
+    /// <summary>
+    /// Which ear hears <paramref name="channel"/> on our radio: the ear set for the primary or secondary column it's in
+    /// (primary wins if it's both), else both ears.
+    /// </summary>
+    public VoiceEar GetChannelEar(string? channel)
+    {
+        if (channel == null)
+            return VoiceEar.Both;
+
+        if (channel == GetPrimaryChannel())
+            return _primaryEar;
+
+        if (channel == GetSecondaryChannel())
+            return _secondaryEar;
+
+        return VoiceEar.Both;
+    }
 
     /// <summary>
     /// Parses <see cref="CCVars.VoiceRadioChannelVolumes"/> ("Common=0.5,Security=1.5").
@@ -201,8 +263,11 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
 
         // The server stops sending muted channels once it knows; this covers the gap.
         // Only our own radio: an intercom playing a channel out loud is heard in the room regardless.
-        if (msg.Mode == VoiceReceiveMode.Radio && msg.Channel != null && _mutedRadioChannels.Contains(msg.Channel))
+        if (msg.Mode == VoiceReceiveMode.Radio && msg.Channel != null
+            && (_mutedRadioChannels.Contains(msg.Channel) || GetChannelEar(msg.Channel) == VoiceEar.Off))
+        {
             return;
+        }
 
         try
         {
@@ -303,6 +368,14 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
                 stream.Volume = stream.Mode == VoiceReceiveMode.Radio
                     ? _radioVolume * GetChannelVolume(stream.Channel)
                     : _localVolume;
+                if (stream.Mode == VoiceReceiveMode.Radio)
+                {
+                    var ear = GetChannelEar(stream.Channel);
+                    stream.Ear = ear;
+                    if (ear == VoiceEar.Off)
+                        stream.Volume = 0f;
+                }
+
                 stream.Update(now, frameTime);
             }
             catch (Exception e)

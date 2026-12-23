@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Content.Client.Voice;
 using Content.Shared.Voice;
@@ -26,9 +27,10 @@ public sealed class VoiceStreamTest
         public double Now;
         public readonly List<FakeClip> Clips = new();
 
-        public IVoiceClip Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position)
+        public IVoiceClip Play(ReadOnlySpan<short> samples, int sampleRate, float startAt, bool global, Vector2 position,
+            VoiceEar ear = VoiceEar.Both)
         {
-            var clip = new FakeClip(this, samples.ToArray(), Now, startAt);
+            var clip = new FakeClip(this, samples.ToArray(), Now, startAt) { Ear = ear, Global = global };
             Clips.Add(clip);
             return clip;
         }
@@ -39,14 +41,12 @@ public sealed class VoiceStreamTest
         public readonly short[] Samples = samples;
         public readonly double Started = started;
         public readonly float StartAt = startAt;
+        public VoiceEar Ear;
 
         public float PlaybackPosition => (float) Math.Min(Samples.Length / (double) Rate, StartAt + player.Now - Started);
         public bool Playing => StartAt + player.Now - Started < Samples.Length / (double) Rate;
 
-        public bool Global
-        {
-            set { }
-        }
+        public bool Global { get; set; }
 
         public Vector2 Position
         {
@@ -160,5 +160,51 @@ public sealed class VoiceStreamTest
         var spreadDb = 20 * Math.Log10(max / min);
         Assert.That(spreadDb, Is.LessThan(1.5), $"level steady across clip joins (min {min:0}, max {max:0})");
         Assert.That(player.Clips.Count, Is.GreaterThan(30), "played as a chain of clips");
+    }
+
+    [Test]
+    public void RadioPlaysInTheChosenEar([Values(VoiceEar.Left, VoiceEar.Right, VoiceEar.Both)] VoiceEar ear)
+    {
+        var player = new FakePlayer();
+        var stream = new VoiceStream(VoiceReceiveMode.Radio, player, new VoiceJitterBuffer(3), null)
+        {
+            TargetGain = 1f,
+            Volume = 1f,
+            Ear = ear,
+        };
+
+        var payload = new byte[ImaAdpcm.FrameBytes];
+        var state = new ImaAdpcm.State();
+        ImaAdpcm.Encode(new short[ImaAdpcm.FrameSamples], ref state, payload);
+
+        for (var f = 0; f < 20; f++)
+        {
+            var now = TimeSpan.FromSeconds(player.Now);
+            stream.Jitter.Push((ushort) f, payload, f == 19, now);
+            stream.Update(now, 0.02f);
+            player.Now += 0.02;
+        }
+
+        Assert.That(player.Clips, Is.Not.Empty);
+        Assert.That(player.Clips.All(c => c.Ear == ear), "every clip went to the chosen ear");
+
+        // Heard in person (positional): never forced to one ear.
+        var local = new FakePlayer();
+        var nearby = new VoiceStream(VoiceReceiveMode.Local, local, new VoiceJitterBuffer(3), null)
+        {
+            TargetGain = 1f,
+            Volume = 1f,
+            Ear = ear,
+            Global = false,
+        };
+        for (var f = 0; f < 20; f++)
+        {
+            var now = TimeSpan.FromSeconds(local.Now);
+            nearby.Jitter.Push((ushort) f, payload, f == 19, now);
+            nearby.Update(now, 0.02f);
+            local.Now += 0.02;
+        }
+
+        Assert.That(local.Clips.All(c => c.Ear == VoiceEar.Both));
     }
 }

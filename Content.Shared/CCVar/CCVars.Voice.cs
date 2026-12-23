@@ -368,6 +368,25 @@ public sealed partial class CCVars
         CVarDef.Create("voice.radio_channel_volumes", string.Empty, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
+    ///     Primary channel of the Headset channels menu: what the main radio push-to-talk key transmits on. Empty uses
+    ///     the headset's default channel.
+    /// </summary>
+    public static readonly CVarDef<string> VoiceRadioPrimaryChannel =
+        CVarDef.Create("voice.radio_primary_channel", "", CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     Which ear hears the primary channel: 0 left, 1 both, 2 right, 3 off.
+    /// </summary>
+    public static readonly CVarDef<int> VoiceRadioPrimaryEar =
+        CVarDef.Create("voice.radio_primary_ear", 1, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
+    ///     Which ear hears the secondary channel (<see cref="VoiceRadioKey2Channel"/>): 0 left, 1 both, 2 right, 3 off.
+    /// </summary>
+    public static readonly CVarDef<int> VoiceRadioSecondaryEar =
+        CVarDef.Create("voice.radio_secondary_ear", 1, CVar.CLIENTONLY | CVar.ARCHIVE);
+
+    /// <summary>
     ///     Radio channel the second radio push-to-talk key transmits on. Empty = not set.
     /// </summary>
     public static readonly CVarDef<string> VoiceRadioKey2Channel =
@@ -410,12 +429,6 @@ public sealed partial class CCVars
     /// </summary>
     public static readonly CVarDef<string> VoiceRadioPanelPosition =
         CVarDef.Create("voice.radio_panel_position", string.Empty, CVar.CLIENTONLY | CVar.ARCHIVE);
-
-    /// <summary>
-    ///     Whether the radio panel's channel settings are expanded.
-    /// </summary>
-    public static readonly CVarDef<bool> VoiceRadioPanelExpanded =
-        CVarDef.Create("voice.radio_panel_expanded", true, CVar.CLIENTONLY | CVar.ARCHIVE);
 
     /// <summary>
     ///     Comma separated radio channel IDs the player doesn't want to hear voice on.

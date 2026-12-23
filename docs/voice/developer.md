@@ -17,7 +17,7 @@ The system is split into layers that only talk to their neighbours, so each can 
 | GAMEPLAY | Character/species/equipment/disguise/impersonation -> speaker state | `VoiceProfileSystem`, `VoiceModifierSystem`, `VoiceImpersonationSystem` |
 | PLAYBACK | Jitter buffer, decode, receive DSP, crossfaded clips | `Content.Client/Voice/VoicePlaybackSystem.cs`, `VoiceStream.cs`, `VoiceJitterBuffer.cs` |
 | MODERATION | Admin mutes, personal mute/volume, logs | `VoiceModerationSystem`, `Commands/` |
-| UI | Options tab, character editor, level meters, voice panel (speaker cards, range and mute buttons) | `Content.Client/Options/UI/Tabs/VoiceTab.*`, `Lobby/UI/HumanoidProfileEditor.CharacterVoice.cs`, `VoiceIndicator*`, `VoiceRadioPanel.cs` |
+| UI | Options tab, character editor, level meters, who's talking panel, Headset channels menu (PDA program, headset window) | `Content.Client/Options/UI/Tabs/VoiceTab.*`, `Lobby/UI/HumanoidProfileEditor.CharacterVoice.cs`, `VoiceIndicator*`, `VoiceRadioPanel.cs`, `VoiceChannels*.cs`, `CartridgeLoader/Cartridges/HeadsetChannelsUi.cs`, `Content.Server/Voice/VoiceChannelsMenuSystem.cs` |
 
 ## Packet flow
 
