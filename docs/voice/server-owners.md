@@ -34,6 +34,10 @@ release that has a server zip; **Reinstall** in the panel updates the server (it
 `data/`). Set its *Release* variable to a tag to pin or roll back. Don't set `build.download_url` or `build.hash` in
 `server_config.toml`: the release's `build.json` fills them in, and a value set there would override it.
 
+Give this server **its own database**. Don't point it at a database another build uses (a Goob Station based server,
+for example): their tables differ, so its upgrade steps clash (`column ... already exists`) and the server stops at
+startup. On Postgres, `CREATE DATABASE <name> OWNER <user>;` and set `[database] pg_database = "<name>"`.
+
 ## Configuration
 
 All CVars are in `Content.Shared/CCVar/CCVars.Voice.cs`. Server ones (put them in `server_config.toml` under
