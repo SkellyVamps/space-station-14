@@ -3,6 +3,69 @@
 # (and have one of the jobs, if listed) can use them; they hear one while it's their primary or secondary channel in
 # Headset channels. They go through the parent channel's telecom server, so they work exactly when it does.
 
+# Icons: every channel starts with one. A radio channel shows its group's main job (voiceRadioIcon below); its
+# voice channels show the same unless they're for a particular job, which show that job's icon.
+
+- type: voiceRadioIcon
+  id: Common
+  icon: JobIconPassenger
+
+- type: voiceRadioIcon
+  id: Command
+  icon: JobIconCaptain
+
+- type: voiceRadioIcon
+  id: Security
+  icon: JobIconSecurityOfficer
+
+- type: voiceRadioIcon
+  id: Engineering
+  icon: JobIconStationEngineer
+
+- type: voiceRadioIcon
+  id: Medical
+  icon: JobIconMedicalDoctor
+
+- type: voiceRadioIcon
+  id: Science
+  icon: JobIconScientist
+
+- type: voiceRadioIcon
+  id: Supply
+  icon: JobIconCargoTechnician
+
+- type: voiceRadioIcon
+  id: Service
+  icon: JobIconServiceWorker
+
+- type: voiceRadioIcon
+  id: CentCom
+  icon: JobIconNanotrasen
+
+- type: voiceRadioIcon
+  id: Syndicate
+  icon: JobIconSyndicate
+
+- type: voiceRadioIcon
+  id: Handheld
+  icon: JobIconPassenger
+
+- type: voiceRadioIcon
+  id: Binary
+  icon: JobIconBorg
+
+- type: voiceRadioIcon
+  id: Freelance
+  icon: JobIconPirate
+
+- type: voiceRadioIcon
+  id: Xenoborg
+  icon: JobIconBorg
+
+- type: voiceRadioIcon
+  id: Mothership
+  icon: JobIconStationAi
+
 - type: voiceChannel
   id: VoiceCommon1
   name: voice-channel-common-1
@@ -51,7 +114,6 @@
   radioChannel: Security
   order: 1
   jobs: [ HeadOfSecurity, Warden ]
-  icon: JobIconHeadOfSecurity
 
 - type: voiceChannel
   id: VoiceSecCoordination

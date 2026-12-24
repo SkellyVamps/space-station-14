@@ -460,8 +460,8 @@ public sealed partial class VoiceChannelsControl : BoxContainer
             _rows.RemoveAllChildren();
             _rowControls.Clear();
 
-            // Each radio channel we can talk on, followed by its voice-only channels (coordination, teams, jobs);
-            // then the ones we only hear.
+            // One list, no headings: each radio channel we can talk on next to its voice-only channels (coordination,
+            // teams, jobs), all with the same colour; then the ones we only hear.
             foreach (var id in talk)
             {
                 AddRow(id.Id, true);
@@ -572,14 +572,7 @@ public sealed class ChannelRow : Control
                 MinSize = new Vector2(16, 16),
                 VerticalAlignment = VAlignment.Center,
             }
-            : new PanelContainer
-            {
-                MinSize = new Vector2(6, 12),
-                // Voice-only channels sit a little in from their radio channel.
-                Margin = new Thickness(voiceOnly ? 3 : 0, 0, voiceOnly ? 3 : 0, 0),
-                VerticalAlignment = VAlignment.Center,
-                PanelOverride = new StyleBoxFlat { BackgroundColor = color },
-            };
+            : new Control { MinSize = new Vector2(16, 16) };
 
         _label = new Label
         {
@@ -610,7 +603,8 @@ public sealed class ChannelRow : Control
         {
             Orientation = BoxContainer.LayoutOrientation.Horizontal,
             SeparationOverride = 4,
-            Margin = new Thickness(3, 1, 5, 1),
+            // Room for the department colour strip drawn down the left edge.
+            Margin = new Thickness(6, 1, 5, 1),
             Children = { _marker, _label, _count, _broken },
         });
     }
@@ -629,6 +623,10 @@ public sealed class ChannelRow : Control
             : _hovered && _canTalk ? VoiceChannelsControl.RowHover
             : VoiceChannelsControl.Row;
         handle.DrawRect(new UIBox2(Vector2.Zero, PixelSize), color);
+
+        // The channel's colour, so a department's channels read as one even all in one list.
+        var strip = _reachable ? _color : Color.Gray;
+        handle.DrawRect(new UIBox2(0, 0, 3 * UIScale, PixelSize.Y), strip);
     }
 
     protected override void MouseEntered()

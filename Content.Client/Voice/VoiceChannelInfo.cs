@@ -18,15 +18,24 @@ public readonly record struct VoiceChannelInfo(string Name, Color Color, SpriteS
         if (proto.TryIndex<VoiceChannelPrototype>(id, out var voice))
         {
             var color = proto.TryIndex(voice.Parent, out var parent) ? parent.Color : Color.LightGray;
-            SpriteSpecifier? icon = voice.Icon is { } iconId && proto.TryIndex(iconId, out var jobIcon)
-                ? jobIcon.Icon
-                : null;
+            // A job channel shows its job; the rest show their group's main job, like their radio channel.
+            var icon = JobIcon(proto, voice.Icon) ?? RadioIcon(proto, voice.Parent.Id);
             return new VoiceChannelInfo(voice.LocalizedName, color, icon, true);
         }
 
         return proto.TryIndex<RadioChannelPrototype>(id, out var channel)
-            ? new VoiceChannelInfo(channel.LocalizedName, channel.Color, null, false)
+            ? new VoiceChannelInfo(channel.LocalizedName, channel.Color, RadioIcon(proto, id), false)
             : new VoiceChannelInfo(id, Color.LightGray, null, false);
+    }
+
+    private static SpriteSpecifier? RadioIcon(IPrototypeManager proto, string radioChannel)
+    {
+        return proto.TryIndex<VoiceRadioIconPrototype>(radioChannel, out var icon) ? JobIcon(proto, icon.Icon) : null;
+    }
+
+    private static SpriteSpecifier? JobIcon(IPrototypeManager proto, ProtoId<JobIconPrototype>? id)
+    {
+        return id is { } iconId && proto.TryIndex(iconId, out var jobIcon) ? jobIcon.Icon : null;
     }
 
     /// <summary>

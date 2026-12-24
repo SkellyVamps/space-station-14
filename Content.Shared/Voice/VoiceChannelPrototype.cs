@@ -48,3 +48,17 @@ public sealed partial class VoiceChannelPrototype : IPrototype
     [ViewVariables]
     public string LocalizedName => Loc.GetString(Name);
 }
+
+/// <summary>
+/// The icon a radio channel shows in Headset channels: its group's main job (Command the captain's star, Security the
+/// security officer...). Its voice channels without their own icon show it too. The id is the radio channel's id.
+/// </summary>
+[Prototype]
+public sealed partial class VoiceRadioIconPrototype : IPrototype
+{
+    [IdDataField]
+    public string ID { get; private set; } = default!;
+
+    [DataField(required: true)]
+    public ProtoId<JobIconPrototype> Icon;
+}

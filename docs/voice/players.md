@@ -84,14 +84,16 @@ It has two sides, **Primary channel** on the left and **Secondary channel** on t
 * The four **headphone buttons** choose which ear hears that channel: left, both, right, or off. For example primary
   in your left ear and secondary in your right, so you can tell them apart.
 * The **bar between the two sides** is each channel's volume (the mark is normal; drag up for louder).
-* The list shows your radio channels, each followed by its **voice channels**, with **how many people are in each**
-  on the right. Channels you can only hear are grey.
+* The list shows all your channels together, no headings: each department's radio channel and its **voice
+  channels** side by side, every one with a **job icon** at the start and a strip in the department's colour, and
+  **how many people are in each** on the right. Channels you can only hear are grey.
 * **Voice channels** are extra channels inside each department's radio channel, only for voice:
   * every department has a **Coordination** channel and numbered team channels (Security has **Sec-Tactical-1 to 4**,
     everyone with a headset has **Common-1 to 4**, Command has **Bridge** and **Command-1/2**);
-  * some are for **jobs that work together**, shown with their **job icon**: Sec-Command (Head of Security,
-    Warden), Sec-Investigation (Detective, Head of Security), Atmospherics, Paramedics, Chemistry, Salvage and Kitchen.
-    The head of the department can join them too.
+  * a channel's icon is its group's main job (the captain's star for Command, the security officer for Security,
+    the passenger for Common...); channels for **jobs that work together** show that job's icon instead:
+    Sec-Investigation (Detective), Atmospherics, Paramedics, Chemistry, Salvage and Kitchen. Only those jobs and
+    the head of the department can use them. **Sec-Command** is only for the Head of Security and the Warden.
   * You need a headset that can talk on the department's channel (and the job, for a job channel). You hear a voice
     channel while it's your **primary or secondary channel**, so pick one on each side to follow two at once. The
     number next to it is how many people have it picked.
