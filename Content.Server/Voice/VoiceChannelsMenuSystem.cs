@@ -1,4 +1,6 @@
+using Content.Shared.ActionBlocker;
 using Content.Shared.CCVar;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
 using Content.Shared.Radio;
@@ -16,14 +18,16 @@ using Robust.Shared.Timing;
 namespace Content.Server.Voice;
 
 /// <summary>
-/// Server side of the Headset channels menu (the voice PDA program): using your headset opens it, and while it's open
-/// it shows how many people listen on each channel.
+/// Server side of the Headset channels menu (the voice PDA program): using the headset you wear opens it, and while it's
+/// open it shows how many people listen on each channel.
 /// </summary>
 public sealed partial class VoiceChannelsMenuSystem : EntitySystem
 {
+    [Dependency] private ActionBlockerSystem _blocker = default!;
     [Dependency] private IConfigurationManager _cfg = default!;
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
+    [Dependency] private SharedHandsSystem _hands = default!;
     [Dependency] private VoiceSystem _voice = default!;
     [Dependency] private VoiceRadioSystem _radio = default!;
     [Dependency] private IPrototypeManager _proto = default!;
@@ -47,7 +51,6 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
     {
         base.Initialize();
 
-        SubscribeLocalEvent<HeadsetComponent, UseInHandEvent>(OnUseInHand);
         SubscribeLocalEvent<HeadsetComponent, ActivateInWorldEvent>(OnActivate);
         SubscribeNetworkEvent<VoiceRequestChannelCountsEvent>(OnRequestCounts);
 
@@ -69,24 +72,32 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
 
     #region Opening from the headset
 
-    private void OnUseInHand(Entity<HeadsetComponent> ent, ref UseInHandEvent args)
-    {
-        if (args.Handled)
-            return;
-
-        args.Handled = TryOpenMenu(args.User);
-    }
-
+    /// <summary>
+    /// Only the headset on your ears opens the menu. One in your hand is put on instead, like any clothing, so that
+    /// headsets can be swapped quickly. (The use in hand key does that by itself: don't handle it here.)
+    /// </summary>
     private void OnActivate(Entity<HeadsetComponent> ent, ref ActivateInWorldEvent args)
     {
         if (args.Handled || !args.Complex)
             return;
 
-        // Only your own headset (worn or held): one on a table is picked up as usual.
+        // Only your own headset: one on a table is picked up as usual, and one in a pocket is just carried.
         if (Transform(ent.Owner).ParentUid != args.User)
             return;
 
-        args.Handled = TryOpenMenu(args.User);
+        if (ent.Comp.IsEquipped)
+        {
+            args.Handled = TryOpenMenu(args.User);
+            return;
+        }
+
+        if (!_hands.IsHolding(args.User, ent.Owner) || !_blocker.CanUseHeldEntity(args.User, ent.Owner))
+            return;
+
+        // The event and not UseInHandInteraction, which comes back here when nothing handles it.
+        var use = new UseInHandEvent(args.User);
+        RaiseLocalEvent(ent.Owner, use, true);
+        args.Handled = use.Handled;
     }
 
     /// <summary>

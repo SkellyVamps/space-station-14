@@ -20,7 +20,7 @@ using Robust.Shared.Player;
 namespace Content.IntegrationTests.Tests.Voice;
 
 /// <summary>
-/// The Headset channels menu: on every PDA, opened by using your headset, and showing how many people listen.
+/// The Headset channels menu: on every PDA, opened by using the headset you wear, and showing how many people listen.
 /// </summary>
 [TestFixture]
 [TestOf(typeof(ServerMenu))]
@@ -80,16 +80,23 @@ public sealed class VoiceChannelsMenuTest : GameTest
         Assert.That(missing, Is.Empty, "PDAs without the Headset channels program");
     }
 
+    /// <summary>
+    /// Only the worn headset opens the menu. Using one in your hand, with either key, swaps it with the worn one.
+    /// </summary>
     [Test]
-    public async Task UsingYourHeadsetOpensTheMenu()
+    public async Task OnlyTheWornHeadsetOpensTheMenu()
     {
         var server = Pair.Server;
         var ent = server.EntMan;
         var map = await Pair.CreateTestMap();
         var session = Pair.Client.Session!;
+        var hands = ent.System<SharedHandsSystem>();
+        var interaction = ent.System<SharedInteractionSystem>();
+        var inventory = ent.System<InventorySystem>();
 
         EntityUid user = default;
-        EntityUid headset = default;
+        EntityUid first = default;
+        EntityUid second = default;
         await server.WaitPost(() =>
         {
             user = ent.SpawnAtPosition("VoiceMenuTestListener", map.GridCoords);
@@ -98,8 +105,9 @@ public sealed class VoiceChannelsMenuTest : GameTest
             minds.TransferTo(mind, user, mind: mind.Comp);
             server.PlayerMan.SetAttachedEntity(session, user);
 
-            headset = ent.SpawnAtPosition(Headset, map.GridCoords);
-            Assert.That(ent.System<SharedHandsSystem>().TryPickupAnyHand(user, headset), "picked up the headset");
+            first = ent.SpawnAtPosition(Headset, map.GridCoords);
+            second = ent.SpawnAtPosition(Headset, map.GridCoords);
+            Assert.That(hands.TryPickupAnyHand(user, first), "picked up the first headset");
         });
 
         await RunUntilSynced();
@@ -108,24 +116,48 @@ public sealed class VoiceChannelsMenuTest : GameTest
         var menu = Pair.Client.EntMan.System<ClientMenu>();
         Assert.That(menu.WindowOpen, Is.False);
 
-        // In hand: the use key.
-        await server.WaitPost(() =>
-            Assert.That(ent.System<SharedInteractionSystem>().UseInHandInteraction(user, headset), "used the headset"));
-        await RunTicksSync(5);
-        Assert.That(menu.WindowOpen, "using the headset in hand opens the menu");
-
-        await Pair.Client.WaitPost(() => menu.CloseWindow());
-        Assert.That(menu.WindowOpen, Is.False);
-
-        // Worn: activating it in its slot.
-        await server.WaitPost(() =>
+        void AssertWorn(EntityUid worn, string message)
         {
-            var inventory = ent.System<InventorySystem>();
-            Assert.That(inventory.TryEquip(user, headset, "ears", force: true), "put the headset on");
-            Assert.That(ent.System<SharedInteractionSystem>().InteractionActivate(user, headset), "activated the headset");
+            Assert.That(inventory.TryGetSlotEntity(user, "ears", out var ears), message);
+            Assert.That(ears, Is.EqualTo(worn), message);
+        }
+
+        // Nothing on the ears: the use in hand key puts it on.
+        await server.WaitAssertion(() =>
+        {
+            interaction.UseInHandInteraction(user, first);
+            AssertWorn(first, "the use key puts the headset on");
+            Assert.That(hands.TryPickupAnyHand(user, second), "picked up the second headset");
         });
         await RunTicksSync(5);
+        Assert.That(menu.WindowOpen, Is.False, "putting a headset on doesn't open the menu");
+
+        // The use in hand key swaps.
+        await server.WaitAssertion(() =>
+        {
+            interaction.UseInHandInteraction(user, second);
+            AssertWorn(second, "the use key swaps the headsets");
+            Assert.That(hands.IsHolding(user, first), "the old headset is in hand");
+        });
+        await RunTicksSync(5);
+        Assert.That(menu.WindowOpen, Is.False, "swapping with the use key doesn't open the menu");
+
+        // So does the activate key on the hand.
+        await server.WaitAssertion(() =>
+        {
+            interaction.InteractionActivate(user, first);
+            AssertWorn(first, "the activate key swaps the headsets");
+            Assert.That(hands.IsHolding(user, second), "the old headset is in hand");
+        });
+        await RunTicksSync(5);
+        Assert.That(menu.WindowOpen, Is.False, "swapping with the activate key doesn't open the menu");
+
+        // Worn: activating it in its slot opens the menu.
+        await server.WaitAssertion(() =>
+            Assert.That(interaction.InteractionActivate(user, first), "activated the worn headset"));
+        await RunTicksSync(5);
         Assert.That(menu.WindowOpen, "activating the worn headset opens the menu");
+        await server.WaitAssertion(() => AssertWorn(first, "opening the menu leaves the headset on"));
 
         await Pair.Client.WaitPost(() => menu.CloseWindow());
     }

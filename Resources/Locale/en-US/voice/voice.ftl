@@ -117,7 +117,7 @@ cmd-voiceradio-hint = <channel>
 ## Who's talking panel
 
 voice-radio-panel-title = Voice
-voice-radio-panel-title-tooltip = Who is talking right now. Drag to move it; F4 hides it. Channels are in your PDA's Headset channels program, or use your headset.
+voice-radio-panel-title-tooltip = Who is talking right now. Drag to move it; F4 hides it. Channels are in your PDA's Headset channels program, or press E on the headset you wear.
 voice-radio-panel-volume-tooltip = Volume of { $channel } (middle is normal).
 
 ## Headset channels (PDA program and headset menu)

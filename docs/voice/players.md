@@ -78,9 +78,9 @@ and so on). A key set to a channel your character doesn't have just talks normal
 
 ## Headset channels (PDA program)
 
-Every PDA has a **Headset channels** program, and **using your headset** opens the same menu in its own window: hold
-it and press the use key (Z), or press the activate key (E) on it while you wear it. The console command
-`voicechannels` opens it too.
+Every PDA has a **Headset channels** program, and **the headset you wear** opens the same menu in its own window:
+put the mouse over it in its ear slot and press the activate key (E). Using a headset in your hand (Z, or E on the hand)
+puts it on instead, swapping it with the one you wear. The console command `voicechannels` opens the menu too.
 
 It has two sides, **Primary channel** on the left and **Secondary channel** on the right:
 
