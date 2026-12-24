@@ -1,6 +1,7 @@
 using Content.Shared.CCVar;
 using Content.Shared.Interaction;
 using Content.Shared.Interaction.Events;
+using Content.Shared.Radio;
 using Content.Shared.Radio.Components;
 using Content.Shared.Voice;
 using Content.Shared.Voice.Components;
@@ -9,6 +10,7 @@ using Robust.Shared.Configuration;
 using Robust.Shared.Enums;
 using Robust.Shared.Network;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server.Voice;
@@ -23,6 +25,8 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
     [Dependency] private IGameTiming _timing = default!;
     [Dependency] private IPlayerManager _players = default!;
     [Dependency] private VoiceSystem _voice = default!;
+    [Dependency] private VoiceRadioSystem _radio = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
 
     /// <summary>
     /// A client asking more often than this gets the counts it already has.
@@ -116,7 +120,12 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
             CountListeners(_counts);
         }
 
-        RaiseNetworkEvent(new VoiceChannelCountsEvent(new Dictionary<string, int>(_counts)), args.SenderSession);
+        var unreachable = new List<string>();
+        if (args.SenderSession.AttachedEntity is { } entity)
+            GetUnreachable(entity, unreachable);
+
+        RaiseNetworkEvent(new VoiceChannelCountsEvent(new Dictionary<string, int>(_counts), unreachable),
+            args.SenderSession);
     }
 
     /// <summary>
@@ -143,6 +152,54 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
 
                 counts[channel.Id] = counts.GetValueOrDefault(channel.Id) + 1;
             }
+
+            // A voice-only channel counts the people in it: allowed, and with it as primary or secondary.
+            foreach (var channel in speaker.VoiceChannels)
+            {
+                if (_voice.IsTunedTo(session.UserId, channel.Id) && !_voice.IsRadioChannelMuted(session.UserId, channel.Id))
+                    counts[channel.Id] = counts.GetValueOrDefault(channel.Id) + 1;
+            }
+        }
+    }
+
+    /// <summary>
+    /// The channels in <paramref name="entity"/>'s menu that can't reach a telecom server right now, so nobody would
+    /// hear them (and they can't hear anyone). A voice-only channel works exactly when its radio channel does.
+    /// </summary>
+    public void GetUnreachable(EntityUid entity, List<string> output)
+    {
+        output.Clear();
+        if (!TryComp(entity, out VoiceSpeakerComponent? speaker))
+            return;
+
+        var checkedChannels = new Dictionary<string, bool>();
+        bool Reachable(ProtoId<RadioChannelPrototype> channel)
+        {
+            if (!checkedChannels.TryGetValue(channel.Id, out var reachable))
+            {
+                reachable = _radio.IsReachable(entity, channel);
+                checkedChannels[channel.Id] = reachable;
+            }
+
+            return reachable;
+        }
+
+        foreach (var channel in speaker.ListenChannels)
+        {
+            if (!Reachable(channel))
+                output.Add(channel.Id);
+        }
+
+        foreach (var channel in speaker.RadioChannels)
+        {
+            if (!Reachable(channel) && !output.Contains(channel.Id))
+                output.Add(channel.Id);
+        }
+
+        foreach (var channel in speaker.VoiceChannels)
+        {
+            if (_proto.TryIndex(channel, out var proto) && !Reachable(proto.Parent))
+                output.Add(channel.Id);
         }
     }
 

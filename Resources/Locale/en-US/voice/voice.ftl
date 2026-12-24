@@ -140,9 +140,8 @@ voice-channels-ear-right = Hear this channel in your right ear.
 voice-channels-ear-off = Don't hear voice on this channel.
 voice-channels-row-tooltip = Click to talk on { $channel } with this side's key.
 voice-channels-row-listen-only = You can hear { $channel } but not talk on it.
-voice-channels-count-tooltip = People listening on this channel.
-voice-channels-listen-on = Hearing voice on this channel. Click to stop.
-voice-channels-listen-off = Not hearing voice on this channel. Click to hear it again.
+voice-channels-count-tooltip = People in this channel.
+voice-channels-unreachable = Can't reach this channel's telecommunications server: nobody would hear you, and you won't hear anyone.
 
 ## Top menu bar
 
@@ -213,3 +212,40 @@ cmd-voicelink-copied = Your voice link is on the clipboard. Don't share it: it l
 
 cmd-voicechannels-desc = Opens the Headset channels menu: which radio channels you talk and listen on.
 cmd-voicechannels-help = Usage: voicechannels
+
+## Voice-only channels (Resources/Prototypes/Voice/voice_channels.yml)
+
+voice-channel-common-1 = Common-1
+voice-channel-common-2 = Common-2
+voice-channel-common-3 = Common-3
+voice-channel-common-4 = Common-4
+voice-channel-bridge = Bridge
+voice-channel-command-1 = Command-1
+voice-channel-command-2 = Command-2
+voice-channel-sec-command = Sec-Command
+voice-channel-sec-coordination = Sec-Coordination
+voice-channel-sec-investigation = Sec-Investigation
+voice-channel-sec-tactical-1 = Sec-Tactical-1
+voice-channel-sec-tactical-2 = Sec-Tactical-2
+voice-channel-sec-tactical-3 = Sec-Tactical-3
+voice-channel-sec-tactical-4 = Sec-Tactical-4
+voice-channel-eng-coordination = Eng-Coordination
+voice-channel-atmospherics = Atmospherics
+voice-channel-eng-team-1 = Eng-Team-1
+voice-channel-eng-team-2 = Eng-Team-2
+voice-channel-med-coordination = Med-Coordination
+voice-channel-paramedics = Paramedics
+voice-channel-chemistry = Chemistry
+voice-channel-med-team-1 = Med-Team-1
+voice-channel-med-team-2 = Med-Team-2
+voice-channel-sci-coordination = Sci-Coordination
+voice-channel-sci-team-1 = Sci-Team-1
+voice-channel-sci-team-2 = Sci-Team-2
+voice-channel-cargo-coordination = Cargo-Coordination
+voice-channel-salvage = Salvage
+voice-channel-cargo-team-1 = Cargo-Team-1
+voice-channel-cargo-team-2 = Cargo-Team-2
+voice-channel-service-coordination = Service-Coordination
+voice-channel-kitchen = Kitchen
+voice-channel-service-team-1 = Service-Team-1
+voice-channel-service-team-2 = Service-Team-2

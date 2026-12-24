@@ -267,9 +267,27 @@ public sealed class VoiceRequestChannelCountsEvent : EntityEventArgs;
 /// How many players can hear each radio channel right now (with a headset or other radio, and not muted).
 /// </summary>
 [Serializable, NetSerializable]
-public sealed class VoiceChannelCountsEvent(Dictionary<string, int> counts) : EntityEventArgs
+public sealed class VoiceChannelCountsEvent(Dictionary<string, int> counts, List<string> unreachable) : EntityEventArgs
 {
+    /// <summary>
+    /// For a radio channel, how many can hear it; for a voice channel, how many have it as primary or secondary.
+    /// </summary>
     public Dictionary<string, int> Counts = counts;
+
+    /// <summary>
+    /// The asking player's channels that can't reach a telecom server right now (none on this station, or unpowered),
+    /// so nobody would hear them.
+    /// </summary>
+    public List<string> Unreachable = unreachable;
+}
+
+/// <summary>
+/// Client tells the server its primary and secondary channels, so it hears the voice-only channels it's tuned to.
+/// </summary>
+[Serializable, NetSerializable]
+public sealed class VoiceSetTunedChannelsEvent(List<string> channels) : EntityEventArgs
+{
+    public List<string> Channels = channels;
 }
 
 /// <summary>

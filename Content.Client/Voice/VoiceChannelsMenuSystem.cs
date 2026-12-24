@@ -23,6 +23,11 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
     /// </summary>
     public Dictionary<string, int>? Counts { get; private set; }
 
+    /// <summary>
+    /// Our channels that can't reach a telecom server right now, as the server last told us.
+    /// </summary>
+    public readonly HashSet<string> Unreachable = new();
+
     public override void Initialize()
     {
         base.Initialize();
@@ -45,6 +50,8 @@ public sealed partial class VoiceChannelsMenuSystem : EntitySystem
     private void OnCounts(VoiceChannelCountsEvent ev)
     {
         Counts = ev.Counts;
+        Unreachable.Clear();
+        Unreachable.UnionWith(ev.Unreachable);
     }
 
     /// <summary>

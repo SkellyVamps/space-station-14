@@ -285,6 +285,26 @@ public sealed partial class VoiceRadioSystem : EntitySystem
         return false;
     }
 
+    /// <summary>
+    /// Whether <paramref name="entity"/>'s radio could reach anyone on <paramref name="channelId"/> right now: the
+    /// channel works without a telecom server (long range, or a radio that doesn't need one), or a powered server with
+    /// the channel's key is on the same map. The same rule text chat uses.
+    /// </summary>
+    public bool IsReachable(EntityUid entity, ProtoId<RadioChannelPrototype> channelId)
+    {
+        if (!_proto.TryIndex(channelId, out var channel))
+            return false;
+
+        if (channel.LongRange || _exemptQuery.HasComp(entity))
+            return true;
+
+        // The headset or intrinsic radio actually transmitting, which may itself be exempt.
+        if (TryGetTransmitter(entity, channelId, out var source) && _exemptQuery.HasComp(source))
+            return true;
+
+        return HasActiveServer(Transform(entity).MapID, channel.ID);
+    }
+
     private bool HasActiveServer(MapId mapId, string channelId)
     {
         var servers = EntityQueryEnumerator<TelecomServerComponent, EncryptionKeyHolderComponent, ApcPowerReceiverComponent, TransformComponent>();

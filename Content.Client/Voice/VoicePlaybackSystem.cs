@@ -149,11 +149,8 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
         if (!TryComp(_player.LocalEntity, out VoiceSpeakerComponent? speaker))
             return null;
 
-        if (!string.IsNullOrEmpty(_primaryChannel)
-            && speaker.RadioChannels.Contains(new ProtoId<RadioChannelPrototype>(_primaryChannel)))
-        {
+        if (!string.IsNullOrEmpty(_primaryChannel) && VoiceChannelInfo.CanTalkOn(speaker, _primaryChannel))
             return _primaryChannel;
-        }
 
         return speaker.DefaultRadioChannel?.Id;
     }
@@ -166,9 +163,7 @@ public sealed partial class VoicePlaybackSystem : EntitySystem
         if (string.IsNullOrEmpty(_secondaryChannel) || !TryComp(_player.LocalEntity, out VoiceSpeakerComponent? speaker))
             return null;
 
-        return speaker.RadioChannels.Contains(new ProtoId<RadioChannelPrototype>(_secondaryChannel))
-            ? _secondaryChannel
-            : null;
+        return VoiceChannelInfo.CanTalkOn(speaker, _secondaryChannel) ? _secondaryChannel : null;
     }
 
     /// <summary>

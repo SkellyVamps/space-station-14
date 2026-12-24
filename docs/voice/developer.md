@@ -318,3 +318,20 @@ there. `VoiceAudibilitySystem.GetAcousticPosition` places them on the tile they 
 entity's rotation, so any placement direction works), or, if that's solid or airless (mounted between windows), the
 nearest open air: the other sides, two tiles out, then the diagonals. `VoiceIntercomMapTest` loads real stations and
 checks every intercom on them is heard in front of it.
+
+## Voice channels
+
+Voice-only channels are `voiceChannel` prototypes (`Content.Shared/Voice/VoiceChannelPrototype.cs`, data in
+`Resources/Prototypes/Voice/voice_channels.yml`). Each has a `parent` radio channel, an optional `jobs` list and an
+optional job `icon`.
+
+* `VoiceProfileSystem.GetVoiceChannels` puts the ones a player may use in `VoiceSpeakerComponent.VoiceChannels`:
+  the parent must be one of their talk channels, and their mind's job must be in `jobs` if it's set.
+* The client sends its primary and secondary channel (`VoiceSetTunedChannelsEvent`). Talking on a voice channel
+  routes through the parent channel exactly like radio (`VoiceRadioSystem.CollectListeners`, telecom server and
+  all), then keeps only listeners allowed in the channel and tuned to it (`VoiceSystem.CanHearVoiceChannel`).
+  Intercoms never play voice channels out loud.
+* `VoiceChannelsMenuSystem` (server) answers the menu with listener counts (tuned players for a voice channel) and
+  the asking player's unreachable channels (`VoiceRadioSystem.IsReachable`: long-range channel, exempt radio, or a
+  powered telecom server with the key on the same map).
+

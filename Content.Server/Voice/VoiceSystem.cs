@@ -56,6 +56,7 @@ public sealed partial class VoiceSystem : EntitySystem
     [Dependency] private IAdminLogManager _adminLog = default!;
     [Dependency] private VoiceAudibilitySystem _audibility = default!;
     [Dependency] private VoiceRadioSystem _radio = default!;
+    [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private VoiceModerationSystem _moderation = default!;
     [Dependency] private VoiceCreatureSystem _creature = default!;
     [Dependency] private SharedTransformSystem _xform = default!;
@@ -94,6 +95,12 @@ public sealed partial class VoiceSystem : EntitySystem
     /// Radio channels each player chose not to hear voice on. Kept per account so it survives body changes.
     /// </summary>
     private readonly Dictionary<NetUserId, HashSet<string>> _radioMuted = new();
+    private readonly Dictionary<NetUserId, HashSet<string>> _tuned = new();
+
+    /// <summary>
+    /// Primary and secondary, plus a little room.
+    /// </summary>
+    private const int MaxTunedChannels = 4;
 
     /// <summary>
     /// More than this many muted channels from one client is ignored.
@@ -146,6 +153,7 @@ public sealed partial class VoiceSystem : EntitySystem
         _ghostHearingQuery = GetEntityQuery<GhostHearingComponent>();
 
         SubscribeNetworkEvent<VoiceSetRadioMutedChannelsEvent>(OnSetRadioMuted);
+        SubscribeNetworkEvent<VoiceSetTunedChannelsEvent>((ev, args) => SetTunedChannels(args.SenderSession.UserId, ev.Channels));
         SubscribeNetworkEvent<VoiceSetRangeEvent>(OnSetRange);
 
         _players.PlayerStatusChanged += OnPlayerStatusChanged;
@@ -184,6 +192,7 @@ public sealed partial class VoiceSystem : EntitySystem
             ReleaseState(state);
 
         _radioMuted.Remove(e.Session.UserId);
+        _tuned.Remove(e.Session.UserId);
     }
 
     private void OnSetRadioMuted(VoiceSetRadioMutedChannelsEvent ev, EntitySessionEventArgs args)
@@ -254,6 +263,57 @@ public sealed partial class VoiceSystem : EntitySystem
     public bool IsRadioChannelMuted(NetUserId user, string channel)
     {
         return _radioMuted.TryGetValue(user, out var muted) && muted.Contains(channel);
+    }
+
+    /// <summary>
+    /// Sets the channels <paramref name="user"/> has as primary and secondary. They hear the voice-only channels among
+    /// them.
+    /// </summary>
+    public void SetTunedChannels(NetUserId user, IReadOnlyCollection<string>? channels)
+    {
+        if (channels == null || channels.Count == 0 || channels.Count > MaxTunedChannels)
+        {
+            _tuned.Remove(user);
+            return;
+        }
+
+        var set = new HashSet<string>();
+        foreach (var channel in channels)
+        {
+            if (!string.IsNullOrEmpty(channel) && channel.Length <= VoiceConstants.MaxWireStringLength)
+                set.Add(channel);
+        }
+
+        if (set.Count == 0)
+            _tuned.Remove(user);
+        else
+            _tuned[user] = set;
+
+        // Who hears voice channels changed.
+        foreach (var state in _speakers.Values)
+        {
+            foreach (var route in state.Radio.Values)
+            {
+                if (route.VoiceChannel != null)
+                    route.Computed = TimeSpan.Zero;
+            }
+        }
+    }
+
+    public bool IsTunedTo(NetUserId user, string channel)
+    {
+        return _tuned.TryGetValue(user, out var tuned) && tuned.Contains(channel);
+    }
+
+    /// <summary>
+    /// Whether <paramref name="listener"/> is allowed in a voice-only channel and has it as primary or secondary.
+    /// </summary>
+    public bool CanHearVoiceChannel(ICommonSession listener, ProtoId<VoiceChannelPrototype> channel)
+    {
+        return listener.AttachedEntity is { } entity
+               && _speakerQuery.TryComp(entity, out var speaker)
+               && speaker.VoiceChannels.Contains(channel)
+               && IsTunedTo(listener.UserId, channel.Id);
     }
 
     #region Receiving
@@ -554,17 +614,39 @@ public sealed partial class VoiceSystem : EntitySystem
     private void SendRadio(ICommonSession session, SpeakerState state, EntityUid speaker, VoiceSpeakerComponent comp,
         MsgVoiceTransmit msg, TimeSpan now, bool endOfSpurt)
     {
-        ProtoId<RadioChannelPrototype>? requested = msg.RadioChannel != null
-            ? new ProtoId<RadioChannelPrototype>(msg.RadioChannel)
-            : comp.DefaultRadioChannel;
+        ProtoId<RadioChannelPrototype> channel;
+        ProtoId<VoiceChannelPrototype>? voiceChannel = null;
+        string key;
 
-        if (requested is not { } channel || !comp.RadioChannels.Contains(channel))
+        if (msg.RadioChannel != null
+            && comp.VoiceChannels.Contains(new ProtoId<VoiceChannelPrototype>(msg.RadioChannel))
+            && _proto.TryIndex<VoiceChannelPrototype>(msg.RadioChannel, out var voiceProto))
+        {
+            // A voice-only channel: through the same radio, server and telecoms as its parent channel.
+            voiceChannel = voiceProto.ID;
+            channel = voiceProto.Parent;
+            key = voiceProto.ID;
+        }
+        else
+        {
+            ProtoId<RadioChannelPrototype>? requested = msg.RadioChannel != null
+                ? new ProtoId<RadioChannelPrototype>(msg.RadioChannel)
+                : comp.DefaultRadioChannel;
+
+            if (requested is not { } radioChannel)
+                return;
+
+            channel = radioChannel;
+            key = channel.Id;
+        }
+
+        if (!comp.RadioChannels.Contains(channel))
             return;
 
-        if (!state.Radio.TryGetValue(channel, out var radio))
+        if (!state.Radio.TryGetValue(key, out var radio))
         {
-            radio = new RadioRoute { StreamId = AllocateStreamId(), Channel = channel };
-            state.Radio[channel] = radio;
+            radio = new RadioRoute { StreamId = AllocateStreamId(), Channel = channel, VoiceChannel = voiceChannel };
+            state.Radio[key] = radio;
         }
 
         if (now - radio.Computed > _interval)
@@ -677,6 +759,14 @@ public sealed partial class VoiceSystem : EntitySystem
     {
         _radio.CollectListeners(radioSource, route.Channel, route.Listeners, _loudspeakerScratch);
         route.Listeners.Remove(sender);
+
+        if (route.VoiceChannel is { } voiceChannel)
+        {
+            // Only the people allowed in it and tuned to it; intercoms only play real radio channels.
+            route.Listeners.RemoveWhere(listener => !CanHearVoiceChannel(listener, voiceChannel));
+            _loudspeakerScratch.Clear();
+        }
+
         UpdateLoudspeakerRecipients(route, sender);
 
         var nameEv = new TransformSpeakerNameEvent(speaker, Name(speaker));
@@ -776,7 +866,7 @@ public sealed partial class VoiceSystem : EntitySystem
 
     private void SendOnRoute(RadioRoute route, ICommonSession session, MsgVoiceTransmit msg, TimeSpan now, bool endOfSpurt)
     {
-        var channel = route.Channel.Id;
+        var channel = route.VoiceChannel?.Id ?? route.Channel.Id;
         var outgoing = _outgoing;
         outgoing.Mode = VoiceReceiveMode.Radio;
         outgoing.Flags = endOfSpurt ? VoiceReceiveFlags.EndOfSpurt : 0;
@@ -1212,7 +1302,7 @@ public sealed partial class VoiceSystem : EntitySystem
         public readonly VoiceRateLimiter Limiter = new();
         public readonly VoiceSequenceWindow Sequence = new();
         public readonly List<LocalRecipient> Local = new();
-        public readonly Dictionary<ProtoId<RadioChannelPrototype>, RadioRoute> Radio = new();
+        public readonly Dictionary<string, RadioRoute> Radio = new();
 
         /// <summary>
         /// Radio microphones (intercoms, handheld radios) picking this speaker up, by microphone entity.
@@ -1239,6 +1329,13 @@ public sealed partial class VoiceSystem : EntitySystem
     {
         public ushort StreamId;
         public ProtoId<RadioChannelPrototype> Channel;
+
+        /// <summary>
+        /// A voice-only channel inside <see cref="Channel"/>: only players allowed in it and tuned to it hear it, and
+        /// devices don't play it out loud. Clients see this id as the channel.
+        /// </summary>
+        public ProtoId<VoiceChannelPrototype>? VoiceChannel;
+
         public TimeSpan Computed;
         public string Name = string.Empty;
 

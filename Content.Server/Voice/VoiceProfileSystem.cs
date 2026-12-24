@@ -5,7 +5,9 @@ using Content.Shared.GameTicking;
 using Content.Shared.Ghost;
 using Content.Shared.Ghost.Components;
 using Content.Shared.Inventory.Events;
+using Content.Shared.Mind;
 using Content.Shared.Mobs;
+using Content.Shared.Roles.Jobs;
 using Content.Shared.Radio;
 using Content.Shared.Voice;
 using Content.Shared.Voice.Components;
@@ -33,6 +35,8 @@ public sealed partial class VoiceProfileSystem : EntitySystem
     [Dependency] private IPrototypeManager _proto = default!;
     [Dependency] private ActionBlockerSystem _actionBlocker = default!;
     [Dependency] private VoiceRadioSystem _radio = default!;
+    [Dependency] private SharedMindSystem _mind = default!;
+    [Dependency] private SharedJobSystem _jobs = default!;
 
     /// <summary>
     /// Hard safety limits for the final profile, regardless of what stacks up.
@@ -45,6 +49,12 @@ public sealed partial class VoiceProfileSystem : EntitySystem
     private readonly List<ProtoId<RadioChannelPrototype>> _channels = new();
     private readonly List<ProtoId<RadioChannelPrototype>> _listenChannels = new();
     private readonly List<ProtoId<VoiceFilterPrototype>> _filters = new();
+    private readonly List<ProtoId<VoiceChannelPrototype>> _voiceChannels = new();
+
+    /// <summary>
+    /// Every voice-only channel, in menu order (by radio channel, then <see cref="VoiceChannelPrototype.Order"/>).
+    /// </summary>
+    private List<VoiceChannelPrototype>? _allVoiceChannels;
     private TimeSpan _nextRefresh;
     private bool _ghostVoice;
 
@@ -53,6 +63,11 @@ public sealed partial class VoiceProfileSystem : EntitySystem
         base.Initialize();
 
         SubscribeLocalEvent<ActorComponent, ComponentStartup>(OnActorStartup);
+        SubscribeLocalEvent<PrototypesReloadedEventArgs>(ev =>
+        {
+            if (ev.WasModified<VoiceChannelPrototype>())
+                _allVoiceChannels = null;
+        });
         SubscribeLocalEvent<PlayerSpawnCompleteEvent>(OnPlayerSpawned);
         SubscribeLocalEvent<PlayerAttachedEvent>(OnAttached);
         SubscribeLocalEvent<PlayerDetachedEvent>(OnDetached);
@@ -207,6 +222,8 @@ public sealed partial class VoiceProfileSystem : EntitySystem
 
         _listenChannels.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
 
+        GetVoiceChannels(uid, _channels, _voiceChannels);
+
         var changed = force
                       || comp.Ghost != ghost
                       || comp.CanSpeak != canSpeak
@@ -214,7 +231,8 @@ public sealed partial class VoiceProfileSystem : EntitySystem
                       || comp.DefaultRadioChannel != defaultChannel
                       || !SequenceEqual(comp.Filters, filters)
                       || !SequenceEqual(comp.RadioChannels, _channels)
-                      || !SequenceEqual(comp.ListenChannels, _listenChannels);
+                      || !SequenceEqual(comp.ListenChannels, _listenChannels)
+                      || !SequenceEqual(comp.VoiceChannels, _voiceChannels);
 
         if (!changed)
             return;
@@ -225,8 +243,61 @@ public sealed partial class VoiceProfileSystem : EntitySystem
         comp.Filters = filters;
         comp.RadioChannels = new List<ProtoId<RadioChannelPrototype>>(_channels);
         comp.ListenChannels = new List<ProtoId<RadioChannelPrototype>>(_listenChannels);
+        comp.VoiceChannels = new List<ProtoId<VoiceChannelPrototype>>(_voiceChannels);
         comp.DefaultRadioChannel = defaultChannel;
         Dirty(uid, comp);
+    }
+
+    /// <summary>
+    /// The voice-only channels <paramref name="uid"/> can use: those of the radio channels it can talk on
+    /// (<paramref name="talkChannels"/>) whose job list is empty or has its job.
+    /// </summary>
+    public void GetVoiceChannels(EntityUid uid, List<ProtoId<RadioChannelPrototype>> talkChannels,
+        List<ProtoId<VoiceChannelPrototype>> output)
+    {
+        output.Clear();
+        if (talkChannels.Count == 0)
+            return;
+
+        _allVoiceChannels ??= BuildVoiceChannelList();
+
+        ProtoId<Content.Shared.Roles.JobPrototype>? job = null;
+        var jobLooked = false;
+        foreach (var channel in _allVoiceChannels)
+        {
+            if (!talkChannels.Contains(channel.Parent))
+                continue;
+
+            if (channel.Jobs.Count > 0)
+            {
+                if (!jobLooked)
+                {
+                    jobLooked = true;
+                    if (_mind.TryGetMind(uid, out var mindId, out _) && _jobs.MindTryGetJobId(mindId, out var jobId))
+                        job = jobId;
+                }
+
+                if (job is not { } j || !channel.Jobs.Contains(j))
+                    continue;
+            }
+
+            output.Add(channel.ID);
+        }
+    }
+
+    private List<VoiceChannelPrototype> BuildVoiceChannelList()
+    {
+        var list = new List<VoiceChannelPrototype>(_proto.EnumeratePrototypes<VoiceChannelPrototype>());
+        list.Sort((a, b) =>
+        {
+            var parent = string.CompareOrdinal(a.Parent.Id, b.Parent.Id);
+            if (parent != 0)
+                return parent;
+
+            var order = a.Order.CompareTo(b.Order);
+            return order != 0 ? order : string.CompareOrdinal(a.ID, b.ID);
+        });
+        return list;
     }
 
     private static bool SequenceEqual<T>(List<T> a, List<T> b)

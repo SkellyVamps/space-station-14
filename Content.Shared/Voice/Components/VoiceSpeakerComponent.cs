@@ -51,6 +51,13 @@ public sealed partial class VoiceSpeakerComponent : Component
     public List<ProtoId<RadioChannelPrototype>> ListenChannels = new();
 
     /// <summary>
+    /// Voice-only channels (<see cref="VoiceChannelPrototype"/>) the entity can talk and listen on right now: those
+    /// of the radio channels it can talk on that its job is allowed in.
+    /// </summary>
+    [DataField, AutoNetworkedField]
+    public List<ProtoId<VoiceChannelPrototype>> VoiceChannels = new();
+
+    /// <summary>
     /// Channel used by the radio push-to-talk key when the player hasn't picked one.
     /// </summary>
     [DataField, AutoNetworkedField]

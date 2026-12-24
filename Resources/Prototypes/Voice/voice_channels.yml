@@ -1,0 +1,222 @@
+# Voice-only channels inside the radio channels: each department's coordination and team channels, and channels
+# for jobs that work together (shown with their job icon). Only people who can talk on the parent radio channel
+# (and have one of the jobs, if listed) can use them; they hear one while it's their primary or secondary channel in
+# Headset channels. They go through the parent channel's telecom server, so they work exactly when it does.
+
+- type: voiceChannel
+  id: VoiceCommon1
+  name: voice-channel-common-1
+  radioChannel: Common
+  order: 10
+
+- type: voiceChannel
+  id: VoiceCommon2
+  name: voice-channel-common-2
+  radioChannel: Common
+  order: 11
+
+- type: voiceChannel
+  id: VoiceCommon3
+  name: voice-channel-common-3
+  radioChannel: Common
+  order: 12
+
+- type: voiceChannel
+  id: VoiceCommon4
+  name: voice-channel-common-4
+  radioChannel: Common
+  order: 13
+
+- type: voiceChannel
+  id: VoiceBridge
+  name: voice-channel-bridge
+  radioChannel: Command
+  order: 1
+
+- type: voiceChannel
+  id: VoiceCommand1
+  name: voice-channel-command-1
+  radioChannel: Command
+  order: 10
+
+- type: voiceChannel
+  id: VoiceCommand2
+  name: voice-channel-command-2
+  radioChannel: Command
+  order: 11
+
+- type: voiceChannel
+  id: VoiceSecCommand
+  name: voice-channel-sec-command
+  radioChannel: Security
+  order: 1
+  jobs: [ HeadOfSecurity, Warden ]
+  icon: JobIconHeadOfSecurity
+
+- type: voiceChannel
+  id: VoiceSecCoordination
+  name: voice-channel-sec-coordination
+  radioChannel: Security
+  order: 2
+
+- type: voiceChannel
+  id: VoiceSecInvestigation
+  name: voice-channel-sec-investigation
+  radioChannel: Security
+  order: 3
+  jobs: [ Detective, HeadOfSecurity ]
+  icon: JobIconDetective
+
+- type: voiceChannel
+  id: VoiceSecTactical1
+  name: voice-channel-sec-tactical-1
+  radioChannel: Security
+  order: 10
+
+- type: voiceChannel
+  id: VoiceSecTactical2
+  name: voice-channel-sec-tactical-2
+  radioChannel: Security
+  order: 11
+
+- type: voiceChannel
+  id: VoiceSecTactical3
+  name: voice-channel-sec-tactical-3
+  radioChannel: Security
+  order: 12
+
+- type: voiceChannel
+  id: VoiceSecTactical4
+  name: voice-channel-sec-tactical-4
+  radioChannel: Security
+  order: 13
+
+- type: voiceChannel
+  id: VoiceEngCoordination
+  name: voice-channel-eng-coordination
+  radioChannel: Engineering
+  order: 2
+
+- type: voiceChannel
+  id: VoiceAtmospherics
+  name: voice-channel-atmospherics
+  radioChannel: Engineering
+  order: 3
+  jobs: [ AtmosphericTechnician, ChiefEngineer ]
+  icon: JobIconAtmosphericTechnician
+
+- type: voiceChannel
+  id: VoiceEngTeam1
+  name: voice-channel-eng-team-1
+  radioChannel: Engineering
+  order: 10
+
+- type: voiceChannel
+  id: VoiceEngTeam2
+  name: voice-channel-eng-team-2
+  radioChannel: Engineering
+  order: 11
+
+- type: voiceChannel
+  id: VoiceMedCoordination
+  name: voice-channel-med-coordination
+  radioChannel: Medical
+  order: 2
+
+- type: voiceChannel
+  id: VoiceParamedics
+  name: voice-channel-paramedics
+  radioChannel: Medical
+  order: 3
+  jobs: [ Paramedic, ChiefMedicalOfficer ]
+  icon: JobIconParamedic
+
+- type: voiceChannel
+  id: VoiceChemistry
+  name: voice-channel-chemistry
+  radioChannel: Medical
+  order: 4
+  jobs: [ Chemist, ChiefMedicalOfficer ]
+  icon: JobIconChemist
+
+- type: voiceChannel
+  id: VoiceMedTeam1
+  name: voice-channel-med-team-1
+  radioChannel: Medical
+  order: 10
+
+- type: voiceChannel
+  id: VoiceMedTeam2
+  name: voice-channel-med-team-2
+  radioChannel: Medical
+  order: 11
+
+- type: voiceChannel
+  id: VoiceSciCoordination
+  name: voice-channel-sci-coordination
+  radioChannel: Science
+  order: 2
+
+- type: voiceChannel
+  id: VoiceSciTeam1
+  name: voice-channel-sci-team-1
+  radioChannel: Science
+  order: 10
+
+- type: voiceChannel
+  id: VoiceSciTeam2
+  name: voice-channel-sci-team-2
+  radioChannel: Science
+  order: 11
+
+- type: voiceChannel
+  id: VoiceCargoCoordination
+  name: voice-channel-cargo-coordination
+  radioChannel: Supply
+  order: 2
+
+- type: voiceChannel
+  id: VoiceSalvage
+  name: voice-channel-salvage
+  radioChannel: Supply
+  order: 3
+  jobs: [ SalvageSpecialist, Quartermaster ]
+  icon: JobIconShaftMiner
+
+- type: voiceChannel
+  id: VoiceCargoTeam1
+  name: voice-channel-cargo-team-1
+  radioChannel: Supply
+  order: 10
+
+- type: voiceChannel
+  id: VoiceCargoTeam2
+  name: voice-channel-cargo-team-2
+  radioChannel: Supply
+  order: 11
+
+- type: voiceChannel
+  id: VoiceServiceCoordination
+  name: voice-channel-service-coordination
+  radioChannel: Service
+  order: 2
+
+- type: voiceChannel
+  id: VoiceKitchen
+  name: voice-channel-kitchen
+  radioChannel: Service
+  order: 3
+  jobs: [ Chef, Botanist, Bartender, HeadOfPersonnel ]
+  icon: JobIconChef
+
+- type: voiceChannel
+  id: VoiceServiceTeam1
+  name: voice-channel-service-team-1
+  radioChannel: Service
+  order: 10
+
+- type: voiceChannel
+  id: VoiceServiceTeam2
+  name: voice-channel-service-team-2
+  radioChannel: Service
+  order: 11

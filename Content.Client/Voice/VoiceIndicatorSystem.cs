@@ -76,6 +76,11 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
         Subs.CVar(_cfg, CCVars.VoiceClientEnabled, v => _clientEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceEnabled, v => _serverEnabled = v, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioEnabled, v => _radioEnabled = v, true);
+        // Channels are now muted by setting their ears to off in Headset channels; the old per-channel list has no
+        // menu any more, so start without it.
+        if (_cfg.GetCVar(CCVars.VoiceRadioMutedChannels).Length > 0)
+            _cfg.SetCVar(CCVars.VoiceRadioMutedChannels, string.Empty);
+
         Subs.CVar(_cfg, CCVars.VoiceRadioMutedChannels, OnMutedChannelsChanged, true);
         Subs.CVar(_cfg, CCVars.VoiceRadioPrimaryEar, v => _primaryEar = VoicePlaybackSystem.ToEar(v), true);
         Subs.CVar(_cfg, CCVars.VoiceRadioSecondaryEar, v => _secondaryEar = VoicePlaybackSystem.ToEar(v), true);
@@ -155,6 +160,7 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
     {
         _sentMuted.Clear();
         _sentValid = false;
+        _tunedValid = false;
         SyncServerMuted();
     }
 
@@ -174,6 +180,8 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
         if (_secondaryEar == VoiceEar.Off && _playback.GetSecondaryChannel() is { } secondary)
             _mutedScratch.Add(secondary);
 
+        SyncTuned();
+
         if (_sentValid && _sentMuted.SetEquals(_mutedScratch))
             return;
 
@@ -182,6 +190,33 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
         _sentValid = true;
         RaiseNetworkEvent(new VoiceSetRadioMutedChannelsEvent(new List<string>(_sentMuted)));
     }
+
+    /// <summary>
+    /// Tells the server our primary and secondary channels, so we hear the voice-only channels among them.
+    /// </summary>
+    private void SyncTuned()
+    {
+        var primary = _playback.GetPrimaryChannel();
+        var secondary = _playback.GetSecondaryChannel();
+        if (_tunedValid && primary == _sentPrimary && secondary == _sentSecondary)
+            return;
+
+        _tunedValid = true;
+        _sentPrimary = primary;
+        _sentSecondary = secondary;
+
+        var channels = new List<string>(2);
+        if (primary != null)
+            channels.Add(primary);
+        if (secondary != null && secondary != primary)
+            channels.Add(secondary);
+
+        RaiseNetworkEvent(new VoiceSetTunedChannelsEvent(channels));
+    }
+
+    private string? _sentPrimary;
+    private string? _sentSecondary;
+    private bool _tunedValid;
 
     private readonly HashSet<string> _sentMuted = new();
     private readonly HashSet<string> _mutedScratch = new();
@@ -353,9 +388,11 @@ public sealed partial class VoiceIndicatorSystem : EntitySystem
 
     private (string Name, Color Color) GetChannel(string? id)
     {
-        return id != null && _proto.TryIndex<RadioChannelPrototype>(id, out var channel)
-            ? (channel.LocalizedName, channel.Color)
-            : (Loc.GetString("voice-panel-route-radio"), Color.LightGray);
+        if (id == null)
+            return (Loc.GetString("voice-panel-route-radio"), Color.LightGray);
+
+        var info = VoiceChannelInfo.Get(_proto, id);
+        return (info.Name, info.Color);
     }
 
     /// <summary>

@@ -77,17 +77,16 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     private List<ProtoId<VoiceFilterPrototype>>? _testFilters;
 
     /// <summary>
-    /// Radio channel picked by the player for radio push to talk (the primary channel of the Headset channels menu).
+    /// Channel picked by the player for radio push to talk (the primary channel of the Headset channels menu): a radio
+    /// channel or a voice-only channel.
     /// Null uses the default channel. Remembered between rounds.
     /// </summary>
-    public ProtoId<RadioChannelPrototype>? SelectedRadioChannel
+    public string? SelectedRadioChannel
     {
-        get => string.IsNullOrEmpty(_primaryChannel)
-            ? null
-            : (ProtoId<RadioChannelPrototype>?) new ProtoId<RadioChannelPrototype>(_primaryChannel);
+        get => string.IsNullOrEmpty(_primaryChannel) ? null : _primaryChannel;
         set
         {
-            var id = value?.Id ?? string.Empty;
+            var id = value ?? string.Empty;
             if (id == _primaryChannel)
                 return;
 
@@ -412,7 +411,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     {
         var canTransmit = CanTransmit(out var speaker);
         var device = _radioEnabled ? _deviceTransmit : null;
-        ProtoId<RadioChannelPrototype>? radioChannel = null;
+        string? radioChannel = null;
         var radio = device == null && _pttRadio != 0 && _radioEnabled && TryGetRadioKeyChannel(speaker, out radioChannel);
         var keyed = canTransmit && (_pttLocal || _pttRadio != 0 || _deviceTransmit != null);
 
@@ -423,14 +422,14 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
             ActivationThreshold = _activationThreshold,
             ActivationReleaseMs = _activationRelease,
             Radio = keyed && radio,
-            RadioChannel = keyed && radio ? radioChannel?.Id : null,
+            RadioChannel = keyed && radio ? radioChannel : null,
             Device = keyed ? device : null,
         });
 
         // What the server says it's sending, for our own indicators.
         _transmitting = _external.Talking && !_testing;
         _transmittingRadio = radio;
-        _radioChannelSent = radio ? radioChannel?.Id : null;
+        _radioChannelSent = radio ? radioChannel : null;
         _deviceSent = device;
 
         var level = _external.Level;
@@ -442,7 +441,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     /// channel this character doesn't have); then the key just talks locally.
     /// </summary>
     /// <param name="channel">The channel, or null for the radio's default channel.</param>
-    private bool TryGetRadioKeyChannel(VoiceSpeakerComponent? speaker, out ProtoId<RadioChannelPrototype>? channel)
+    private bool TryGetRadioKeyChannel(VoiceSpeakerComponent? speaker, out string? channel)
     {
         channel = null;
         if (speaker is not { RadioChannels.Count: > 0 })
@@ -450,21 +449,17 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
 
         if (_pttRadio == 1)
         {
-            if (SelectedRadioChannel is { } selected && speaker.RadioChannels.Contains(selected))
-                channel = selected;
+            if (!string.IsNullOrEmpty(_primaryChannel) && VoiceChannelInfo.CanTalkOn(speaker, _primaryChannel))
+                channel = _primaryChannel;
 
             return true;
         }
 
         var configured = _radioKeyChannels[_pttRadio];
-        if (string.IsNullOrEmpty(configured))
+        if (string.IsNullOrEmpty(configured) || !VoiceChannelInfo.CanTalkOn(speaker, configured))
             return false;
 
-        var id = new ProtoId<RadioChannelPrototype>(configured);
-        if (!speaker.RadioChannels.Contains(id))
-            return false;
-
-        channel = id;
+        channel = configured;
         return true;
     }
 }

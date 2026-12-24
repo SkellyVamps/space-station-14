@@ -13,8 +13,8 @@ public sealed class VoiceChannelsWindow : DefaultWindow
     public VoiceChannelsWindow()
     {
         Title = Loc.GetString("voice-channels-title");
-        MinSize = new Vector2(520, 320);
-        SetSize = new Vector2(560, 360);
+        MinSize = new Vector2(520, 360);
+        SetSize = new Vector2(600, 520);
         Channels = new VoiceChannelsControl();
         Contents.AddChild(Channels);
     }

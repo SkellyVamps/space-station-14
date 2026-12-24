@@ -174,7 +174,7 @@ public sealed class VoiceRoutingTest : GameTest
 
     /// <param name="fromServer">As the voice page / app path delivers it (its own rate limit), rather than a raw packet.</param>
     private async Task Speak(ICommonSession session, bool radio = false, ushort? seq = null, EntityUid? device = null,
-        bool fromServer = false)
+        bool fromServer = false, string channel = null)
     {
         await Pair.Server.WaitPost(() =>
         {
@@ -184,6 +184,7 @@ public sealed class VoiceRoutingTest : GameTest
                     : device != null ? VoiceTransmitFlags.Device
                     : VoiceTransmitFlags.None,
                 Device = device is { } d ? Ent.GetNetEntity(d) : NetEntity.Invalid,
+                RadioChannel = radio ? channel : null,
                 // Counting up like a real client; random numbers occasionally land in the "too old" range.
                 Sequence = seq ?? _nextSequence++,
                 Payload = _voiceFrame,
@@ -912,5 +913,140 @@ public sealed class VoiceRoutingTest : GameTest
         await RunTicksSync(2);
 
         Assert.That(voice.Stats.PacketsRejected - afterBad.PacketsRejected, Is.GreaterThan(200), "flood is rate limited");
+    }
+
+    [Test]
+    public async Task VoiceChannelsReachOnlyThoseTunedIn()
+    {
+        await Setup("VoiceTestRadioMob");
+
+        await Pair.Server.WaitPost(() =>
+        {
+            Ent.System<SharedTransformSystem>().SetMapCoordinates(_speaker,
+                new MapCoordinates(new Vector2(200, 200), Ent.GetComponent<TransformComponent>(_listener).MapID));
+        });
+        await RunTicksSync(30);
+
+        await Pair.Server.WaitAssertion(() =>
+        {
+            var channels = Ent.GetComponent<VoiceSpeakerComponent>(_speaker).VoiceChannels.Select(c => c.Id).ToList();
+            Assert.That(channels, Does.Contain("VoiceCommon1"), "Common's team channels come with a Common radio");
+            Assert.That(channels, Does.Not.Contain("VoiceSecCoordination"), "no Security radio, no Security channels");
+            Assert.That(channels, Does.Not.Contain("VoiceSecCommand"));
+        });
+
+        var voice = Ent.System<VoiceSystem>();
+
+        // Not tuned in: nothing, even with the radio channel itself working.
+        var before = ClientReceived;
+        await Speak(_dummy, radio: true, channel: "VoiceCommon1");
+        Assert.That(ClientReceived, Is.EqualTo(before), "only people with the channel as primary or secondary hear it");
+
+        // Tuned in as secondary: heard, under the voice channel's name.
+        await Pair.Server.WaitPost(() =>
+        {
+            voice.SetTunedChannels(_clientSession.UserId, new[] { "Common", "VoiceCommon1" });
+            voice.SetTunedChannels(_dummy.UserId, new[] { "VoiceCommon1" });
+        });
+        await Speak(_dummy, radio: true, channel: "VoiceCommon1");
+        Assert.That(ClientReceived, Is.EqualTo(before + 1));
+        var last = Pair.Client.EntMan.System<VoicePlaybackSystem>().LastPacket!.Value;
+        Assert.That(last.Mode, Is.EqualTo(VoiceReceiveMode.Radio));
+        Assert.That(last.Channel, Is.EqualTo("VoiceCommon1"));
+
+        // Another team channel isn't heard.
+        await Speak(_dummy, radio: true, channel: "VoiceCommon2");
+        Assert.That(ClientReceived, Is.EqualTo(before + 1));
+
+        // A voice channel the speaker isn't allowed in isn't sent at all.
+        await Speak(_dummy, radio: true, channel: "VoiceSecCoordination");
+        Assert.That(ClientReceived, Is.EqualTo(before + 1));
+
+        // The menu counts who's in it.
+        await Pair.Server.WaitAssertion(() =>
+        {
+            var counts = new Dictionary<string, int>();
+            Ent.System<Content.Server.Voice.VoiceChannelsMenuSystem>().CountListeners(counts);
+            Assert.That(counts.GetValueOrDefault("VoiceCommon1"), Is.EqualTo(2));
+            Assert.That(counts.GetValueOrDefault("VoiceCommon2"), Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task ChannelsWithoutATelecomServerAreUnreachable()
+    {
+        await Setup();
+
+        EntityUid exempt = default;
+        await Pair.Server.WaitPost(() =>
+        {
+            var headset = Ent.SpawnAtPosition("ClothingHeadsetGrey", new EntityCoordinates(_grid.Owner, new Vector2(1.5f, 0.5f)));
+            Assert.That(Ent.System<InventorySystem>().TryEquip(_listener, headset, "ears", force: true));
+            exempt = Ent.SpawnAtPosition("VoiceTestRadioMob", new EntityCoordinates(_grid.Owner, new Vector2(5.5f, 0.5f)));
+        });
+        await RunTicksSync(10);
+        await Pair.Server.WaitPost(() =>
+        {
+            var profiles = Ent.System<VoiceProfileSystem>();
+            profiles.Refresh(_listener, force: true);
+            Ent.EnsureComponent<VoiceSpeakerComponent>(exempt);
+            profiles.Refresh(exempt, force: true);
+        });
+
+        await Pair.Server.WaitAssertion(() =>
+        {
+            var menu = Ent.System<Content.Server.Voice.VoiceChannelsMenuSystem>();
+            var unreachable = new List<string>();
+
+            // A headset on a map without a telecom server: like text chat, its channels go nowhere.
+            var speaker = Ent.GetComponent<VoiceSpeakerComponent>(_listener);
+            Assert.That(speaker.ListenChannels.Select(c => c.Id), Does.Contain("Common"),
+                $"talk: {string.Join(",", speaker.RadioChannels)} voice: {string.Join(",", speaker.VoiceChannels)}");
+            menu.GetUnreachable(_listener, unreachable);
+            Assert.That(unreachable, Does.Contain("Common"));
+            Assert.That(unreachable, Does.Contain("VoiceCommon1"), "a voice channel goes down with its radio channel");
+
+            // A radio that doesn't need a server.
+            menu.GetUnreachable(exempt, unreachable);
+            Assert.That(unreachable, Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task JobChannelsOnlyForTheirJobs()
+    {
+        await Setup();
+
+        await Pair.Server.WaitAssertion(() =>
+        {
+            var profiles = Ent.System<VoiceProfileSystem>();
+            var minds = Ent.System<SharedMindSystem>();
+            var talk = new List<ProtoId<RadioChannelPrototype>> { "Security" };
+            var output = new List<ProtoId<Content.Shared.Voice.VoiceChannelPrototype>>();
+
+            var officer = Ent.SpawnAtPosition("MobHuman", new EntityCoordinates(_grid.Owner, new Vector2(6.5f, 0.5f)));
+            var officerMind = minds.CreateMind(null, "Officer");
+            minds.TransferTo(officerMind, officer, mind: officerMind.Comp);
+            Ent.System<Content.Shared.Roles.SharedRoleSystem>().MindAddJobRole(officerMind, jobPrototype: "SecurityOfficer");
+
+            profiles.GetVoiceChannels(officer, talk, output);
+            var ids = output.Select(c => c.Id).ToList();
+            Assert.That(ids, Does.Contain("VoiceSecCoordination"));
+            Assert.That(ids, Does.Contain("VoiceSecTactical1"));
+            Assert.That(ids, Does.Not.Contain("VoiceSecInvestigation"), "investigation is for detectives");
+            Assert.That(ids, Does.Not.Contain("VoiceSecCommand"));
+
+            var detective = Ent.SpawnAtPosition("MobHuman", new EntityCoordinates(_grid.Owner, new Vector2(7.5f, 0.5f)));
+            var detectiveMind = minds.CreateMind(null, "Detective");
+            minds.TransferTo(detectiveMind, detective, mind: detectiveMind.Comp);
+            Ent.System<Content.Shared.Roles.SharedRoleSystem>().MindAddJobRole(detectiveMind, jobPrototype: "Detective");
+
+            profiles.GetVoiceChannels(detective, talk, output);
+            Assert.That(output.Select(c => c.Id), Does.Contain("VoiceSecInvestigation"));
+
+            // Without the Security radio, none of them.
+            profiles.GetVoiceChannels(detective, new List<ProtoId<RadioChannelPrototype>> { "Common" }, output);
+            Assert.That(output.Select(c => c.Id), Does.Not.Contain("VoiceSecInvestigation"));
+        });
     }
 }

@@ -1,3 +1,4 @@
+using System.Linq;
 using Content.Shared.Radio;
 using Content.Shared.Voice.Components;
 using Robust.Client.Player;
@@ -28,12 +29,13 @@ public sealed partial class VoiceRadioChannelCommand : LocalizedEntityCommands
         {
             _transmit.SelectedRadioChannel = null;
             shell.WriteLine(Loc.GetString("cmd-voiceradio-default", ("channel", speaker.DefaultRadioChannel?.Id ?? "-")));
-            shell.WriteLine(Loc.GetString("cmd-voiceradio-available", ("channels", string.Join(", ", speaker.RadioChannels))));
+            shell.WriteLine(Loc.GetString("cmd-voiceradio-available",
+                ("channels", string.Join(", ", speaker.RadioChannels.Select(c => c.Id).Concat(speaker.VoiceChannels.Select(c => c.Id))))));
             return;
         }
 
-        var channel = new ProtoId<RadioChannelPrototype>(args[0]);
-        if (!speaker.RadioChannels.Contains(channel))
+        var channel = args[0];
+        if (!VoiceChannelInfo.CanTalkOn(speaker, channel))
         {
             shell.WriteError(Loc.GetString("cmd-voiceradio-unavailable", ("channel", args[0])));
             return;

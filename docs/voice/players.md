@@ -84,9 +84,20 @@ It has two sides, **Primary channel** on the left and **Secondary channel** on t
 * The four **headphone buttons** choose which ear hears that channel: left, both, right, or off. For example primary
   in your left ear and secondary in your right, so you can tell them apart.
 * The **bar between the two sides** is each channel's volume (the mark is normal; drag up for louder).
-* The list shows every channel you can hear with **how many people listen on it**. Channels you can only hear are
-  grey. The headphones at the end of a row turn hearing voice on that channel on or off; text messages still show in
-  chat.
+* The list shows your radio channels, each followed by its **voice channels**, with **how many people are in each**
+  on the right. Channels you can only hear are grey.
+* **Voice channels** are extra channels inside each department's radio channel, only for voice:
+  * every department has a **Coordination** channel and numbered team channels (Security has **Sec-Tactical-1 to 4**,
+    everyone with a headset has **Common-1 to 4**, Command has **Bridge** and **Command-1/2**);
+  * some are for **jobs that work together**, shown with their **job icon**: Sec-Command (Head of Security,
+    Warden), Sec-Investigation (Detective, Head of Security), Atmospherics, Paramedics, Chemistry, Salvage and Kitchen.
+    The head of the department can join them too.
+  * You need a headset that can talk on the department's channel (and the job, for a job channel). You hear a voice
+    channel while it's your **primary or secondary channel**, so pick one on each side to follow two at once. The
+    number next to it is how many people have it picked.
+* Like text chat, every channel needs its **telecommunications server**: on a map without a working server (on the
+  arrivals shuttle, or with the server unpowered or broken) the channel is **greyed out** and shows a **broken chain**
+  instead of the number. Nobody hears you on it until it's back.
 * At the top: **whisper / talk / shout** and your **microphone mute**.
 
 The console command `voiceradio <channel>` also picks the primary channel.
