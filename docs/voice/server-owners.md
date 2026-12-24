@@ -25,6 +25,7 @@ as `v2027.01.1`, or push a `v*` tag) builds the game and makes a GitHub release 
 
 * `SS14.Client.zip`: players' launchers download the client **from GitHub**, so it doesn't go through your server or
   the relay in front of it. The server only answers the small `/info` request.
+* `ChatterBox_<platform>.zip`: The Chatter Box for Windows, macOS and Linux; the voice page links here.
 * `SS14.Server_linux-x64.zip`: the server, with a `build.json` that gives launchers the client's GitHub address and
   SHA-256 hash (`build.download_url` / `build.hash`; `/info` then says `"acz": false`).
 
@@ -103,16 +104,17 @@ there's nothing else to run or open: it's part of the game server process.
   port on a domain, set `voice.external_public_url` to that address, e.g. `https://ss14.example.com`. If unset,
   `hub.server_url` is used (`ss14s://` becomes `https://`), else the address the player connected to.
 * WebSockets must pass through (Cloudflare Tunnels do by default).
-* **The Chatter Box app** (`ChatterBox/`): run the **Publish Chatter Box app** GitHub workflow with a tag like
-  `voice-app-v1.0.0`; it builds Windows, macOS and Linux zips into a release. Then either set
-  `voice.external_app_download_url` to that release page, or download the zips into `voice-app/` in the server's data
-  folder and the voice page lists them, served by the game server itself (`.zip`, `.exe`, `.dmg`, `.AppImage`...).
+* **The Chatter Box app** (`ChatterBox/`): every game release (**Publish game release**) includes its Windows, macOS
+  and Linux zips, and the voice page links to the newest release by default (`voice.external_app_download_url`). To
+  release the app on its own, run **Publish Chatter Box app** with a tag like `voice-app-v1.0.0` (that release isn't
+  marked latest). Or put the zips in `voice-app/` in the server's data folder and set the CVar to empty: the voice page
+  then lists them, served by the game server itself (`.zip`, `.exe`, `.dmg`, `.AppImage`...).
 
 | CVar | Default | Description |
 |---|---|---|
 | `voice.external_enabled` | `true` | Allow the voice webpage / app |
 | `voice.external_public_url` | empty | Public https address of the server's web port |
-| `voice.external_app_download_url` | empty | Where the page links for the app (empty: files in `voice-app/`) |
+| `voice.external_app_download_url` | newest GitHub release | Where the page links for the app (empty: files in `voice-app/`) |
 
 Linking is safe: the page or app proves who it is with a random code the game handed to that player over their own
 logged-in connection, valid until they leave the server. The page only records; the server only lets the audio

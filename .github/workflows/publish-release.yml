@@ -3,6 +3,7 @@ name: Publish game release
 # Builds the game and attaches it to a GitHub release:
 #   SS14.Client.zip              the client: players' launchers download it from GitHub, not from the game server.
 #   SS14.Server_linux-x64.zip    the server, with a build.json pointing launchers at that client zip (and its hash).
+#   ChatterBox_<platform>.zip    The Chatter Box voice app (built by publish-voice-app.yml).
 # The Pelican egg installs the server from the newest release; "Reinstall" in the panel updates it.
 #
 # Run it from Actions -> Publish game release -> Run workflow with a new tag (e.g. v2027.01.1), or push a v* tag.
@@ -26,7 +27,13 @@ permissions:
   contents: write
 
 jobs:
+  chatterbox:
+    uses: ./.github/workflows/publish-voice-app.yml
+    with:
+      build_only: true
+
   publish:
+    needs: chatterbox
     runs-on: ubuntu-latest
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
@@ -76,15 +83,21 @@ jobs:
           cat build.json
           zip -j release/SS14.Server_linux-x64.zip build.json
 
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: ChatterBox_*
+          path: release
+          merge-multiple: true
+
       - name: Publish the release
         run: |
-          args=(--latest --title "$TAG" --notes "Server: SS14.Server_linux-x64.zip (reinstall the server in Pelican to update). The client is downloaded by the launcher automatically.")
+          args=(--latest --title "$TAG" --notes "Server: SS14.Server_linux-x64.zip (reinstall the server in Pelican to update). The client is downloaded by the launcher automatically. ChatterBox_*.zip: The Chatter Box voice app.")
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then args+=(--target "$GITHUB_SHA"); fi
           # Made on GitHub's "Draft a new release" page, the release already exists: add the files to it.
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release/SS14.Client.zip release/SS14.Server_linux-x64.zip --clobber
+            gh release upload "$TAG" release/SS14.Client.zip release/SS14.Server_linux-x64.zip release/ChatterBox_*.zip --clobber
           else
-            gh release create "$TAG" release/SS14.Client.zip release/SS14.Server_linux-x64.zip "${args[@]}"
+            gh release create "$TAG" release/SS14.Client.zip release/SS14.Server_linux-x64.zip release/ChatterBox_*.zip "${args[@]}"
           fi
         env:
           GH_TOKEN: ${{ github.token }}

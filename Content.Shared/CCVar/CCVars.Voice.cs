@@ -218,11 +218,13 @@ public sealed partial class CCVars
         CVarDef.Create("voice.external_public_url", string.Empty, CVar.SERVERONLY);
 
     /// <summary>
-    ///     Where the voice webpage sends players to download the standalone voice app. Empty: the files in
-    ///     <c>voice-app/</c> in the server's data folder, served by the server itself.
+    ///     Where the voice webpage sends players to download the standalone voice app. By default the newest game
+    ///     release on GitHub, which carries The Chatter Box's zips. Empty: only the files in <c>voice-app/</c> in the
+    ///     server's data folder, served by the server itself.
     /// </summary>
     public static readonly CVarDef<string> VoiceExternalAppDownloadUrl =
-        CVarDef.Create("voice.external_app_download_url", string.Empty, CVar.SERVERONLY);
+        CVarDef.Create("voice.external_app_download_url",
+            "https://github.com/SkellyVamps/space-station-14/releases/latest", CVar.SERVERONLY);
 
     /// <summary>
     ///     Converts what players say over voice chat to text (speech recognition running on the server) and writes it
