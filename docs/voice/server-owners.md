@@ -28,7 +28,7 @@ as `v2027.01.1`, or push a `v*` tag) builds the game and makes a GitHub release 
 * `SS14.Server_linux-x64.zip`: the server, with a `build.json` that gives launchers the client's GitHub address and
   SHA-256 hash (`build.download_url` / `build.hash`; `/info` then says `"acz": false`).
 
-The repository's releases must be public. The Pelican egg (`Tools/pelican/egg-grave-shift.yaml`) installs the newest
+The repository's releases must be public. The Pelican egg (`Tools/pelican/egg-grave-shift.yaml`, from `SkellyVamps/space-station-14` by default) installs the newest
 release that has a server zip; **Reinstall** in the panel updates the server (it keeps `server_config.toml` and
 `data/`). Set its *Release* variable to a tag to pin or roll back. Don't set `build.download_url` or `build.hash` in
 `server_config.toml`: the release's `build.json` fills them in, and a value set there would override it.
