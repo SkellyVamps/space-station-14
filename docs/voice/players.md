@@ -84,9 +84,11 @@ It has two sides, **Primary channel** on the left and **Secondary channel** on t
 * The four **headphone buttons** choose which ear hears that channel: left, both, right, or off. For example primary
   in your left ear and secondary in your right, so you can tell them apart.
 * The **bar between the two sides** is each channel's volume (the mark is normal; drag up for louder).
-* The list shows all your channels together, no headings: each department's radio channel and its **voice
-  channels** side by side, every one with a **job icon** at the start and a strip in the department's colour, and
-  **how many people are in each** on the right. Channels you can only hear are grey.
+* The list shows the channels you can pick, all together with no headings: your departments' **voice channels**,
+  every one with a **job icon** at the start and a strip in the department's colour, and **how many people are in
+  each** on the right. A department's whole radio channel (Security, Command...) isn't in the list; it's your
+  primary channel until you pick another, and **✖** goes back to it. Radio channels without voice channels
+  (Syndicate, CentCom, a handheld radio) are listed themselves.
 * **Voice channels** are extra channels inside each department's radio channel, only for voice:
   * every department has a **Coordination** channel and numbered team channels (Security has **Sec-Tactical-1 to 4**,
     everyone with a headset has **Common-1 to 4**, Command has **Bridge** and **Command-1/2**);

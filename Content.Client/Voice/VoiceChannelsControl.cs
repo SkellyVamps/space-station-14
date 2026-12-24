@@ -460,22 +460,24 @@ public sealed partial class VoiceChannelsControl : BoxContainer
             _rows.RemoveAllChildren();
             _rowControls.Clear();
 
-            // One list, no headings: each radio channel we can talk on next to its voice-only channels (coordination,
-            // teams, jobs), all with the same colour; then the ones we only hear.
+            // One list of the channels to talk on: the voice channels (coordination, teams, jobs). A department's own
+            // radio channel isn't listed when it has voice channels (it would read as their heading); a radio channel
+            // without any (Syndicate, CentCom, a handheld radio) is listed itself so it can still be picked. Channels
+            // we only hear aren't listed: there's nothing to pick them for.
             foreach (var id in talk)
             {
-                AddRow(id.Id, true);
+                var hasVoice = false;
                 foreach (var sub in voice)
                 {
-                    if (_owner.ParentOf(sub) == id)
-                        AddRow(sub.Id, true);
-                }
-            }
+                    if (_owner.ParentOf(sub) != id)
+                        continue;
 
-            foreach (var id in listen)
-            {
-                if (!talk.Contains(id))
-                    AddRow(id.Id, false);
+                    hasVoice = true;
+                    AddRow(sub.Id, true);
+                }
+
+                if (!hasVoice)
+                    AddRow(id.Id, true);
             }
         }
 
