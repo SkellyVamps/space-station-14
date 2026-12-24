@@ -120,7 +120,8 @@ jobs:
           if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
             gh release upload "$TAG" dist/*.zip --repo "$REPO" --clobber
           else
-            gh release create "$TAG" dist/*.zip --repo "$REPO" --target "${{ github.sha }}" \
+            # Not marked latest: "latest" stays the newest game release.
+            gh release create "$TAG" dist/*.zip --repo "$REPO" --target "${{ github.sha }}" --latest=false \
               --title "The Chatter Box $TAG" \
               --notes "The standalone voice app for Grave Shift. Download the zip for your system, unzip and run it, then paste the link from the game (Options > Voice > Copy link for the app)."
           fi

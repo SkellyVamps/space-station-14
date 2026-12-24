@@ -1,0 +1,85 @@
+name: Publish game release
+
+# Builds the game and attaches it to a GitHub release:
+#   SS14.Client.zip              the client: players' launchers download it from GitHub, not from the game server.
+#   SS14.Server_linux-x64.zip    the server, with a build.json pointing launchers at that client zip (and its hash).
+# The Pelican egg installs the server from the newest release; "Reinstall" in the panel updates it.
+#
+# Run it from Actions -> Publish game release -> Run workflow with a new tag (e.g. v2027.01.1), or push a v* tag.
+# The repository's releases must be public: launchers download the client without signing in.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: New release tag, e.g. v2027.01.1 (created on the selected branch's latest commit).
+        required: true
+        type: string
+  push:
+    tags: [ 'v*' ]
+
+concurrency:
+  group: publish-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Check the tag
+        run: |
+          if ! [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then echo "Tag '$TAG' has characters a release tag can't have"; exit 1; fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists"; exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Build packaging
+        run: dotnet build Content.Packaging -c Release
+
+      # Server first: packaging the server clears release/, the client is added after it.
+      - name: Package server
+        run: dotnet run --project Content.Packaging -c Release --no-build -- server --platform linux-x64
+
+      - name: Package client
+        run: dotnet run --project Content.Packaging -c Release --no-build -- client --no-wipe-release
+
+      - name: Point the server at the client download
+        run: |
+          hash=$(sha256sum release/SS14.Client.zip | cut -d' ' -f1 | tr 'a-f' 'A-F')
+          engine=$(grep -oP '(?<=<Version>)[^<]+' RobustToolbox/MSBuild/Robust.Engine.Version.props)
+          cat > build.json <<EOF
+          {
+            "download": "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/SS14.Client.zip",
+            "hash": "${hash}",
+            "version": "${TAG}",
+            "fork_id": "graveshift",
+            "engine_version": "${engine}",
+            "built_on_source_url": "https://github.com/${GITHUB_REPOSITORY}",
+            "built_on_commit_id": "${GITHUB_SHA}"
+          }
+          EOF
+          cat build.json
+          zip -j release/SS14.Server_linux-x64.zip build.json
+
+      - name: Publish the release
+        run: |
+          args=(--latest --title "$TAG" --notes "Server: SS14.Server_linux-x64.zip (reinstall the server in Pelican to update). The client is downloaded by the launcher automatically.")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then args+=(--target "$GITHUB_SHA"); fi
+          gh release create "$TAG" release/SS14.Client.zip release/SS14.Server_linux-x64.zip "${args[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}

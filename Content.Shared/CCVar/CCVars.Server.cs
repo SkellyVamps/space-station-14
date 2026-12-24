@@ -15,10 +15,11 @@ public sealed partial class CCVars
         CVarDef.Create("server.id", "unknown_server_id", CVar.REPLICATED | CVar.SERVER);
 
     /// <summary>
-    ///     Guide Entry Prototype ID to be displayed as the server rules.
+    ///     Guide Entry Prototype ID to be displayed as the server rules. Grave Shift: the standard (roleplay, not MRP)
+    ///     rules, which say this is not a Wizard's Den server; CoreRuleset and MRPRuleset do too.
     /// </summary>
     public static readonly CVarDef<string> RulesFile =
-        CVarDef.Create("server.rules_file", "DefaultRuleset", CVar.REPLICATED | CVar.SERVER);
+        CVarDef.Create("server.rules_file", "StandardRuleset", CVar.REPLICATED | CVar.SERVER);
 
     /// <summary>
     ///     Guide entry that is displayed by default when a guide is opened.
