@@ -40,7 +40,8 @@ Everything else stays the same: talk with your push to talk keys **in the game**
 The bar at the top of Headset channels picks **Whisper** (only the people right next to you), **Talk** or **Shout**
 (across a room). While whispering, a blue circle around you shows how far you're heard; switching shows the new range
 for a moment (Options -> Voice can turn the circle off). Walls and doors still muffle you. You can also bind a key to it in
-Options -> Controls ("Voice: switch whisper / talk / shout"). It only changes your voice in person, not the radio.
+Options -> Controls ("Voice: switch whisper / talk / shout"). It changes how far your voice carries in person,
+including while you talk on a radio; the radio itself always sends your voice at the same level.
 
 ### Muting your microphone
 
@@ -48,7 +49,8 @@ The **Mic on** button next to it mutes your microphone: it turns red and says **
 key you press (bindable as "Voice: mute / unmute microphone"). If an **admin** has muted you, the button flashes
 **red and purple**; hover it to see for how long.
 
-Talking into your radio is also heard, a little more quietly, by people near you.
+Talking into a headset, intercom or handheld radio is still talking: people near you hear it at your whisper / talk /
+shout setting, just as loud as normal speech.
 
 ### More radio keys
 
@@ -63,10 +65,16 @@ and so on). A key set to a channel your character doesn't have just talks normal
   even if they turned that channel off in Headset channels (that only silences their own headset).
   The intercom you're talking into doesn't play your own voice back.
 * To talk over an **intercom**, open it and **hold the "Hold to talk" button**. While it's held your voice goes out on
-  the intercom's channel; no push to talk key needed. People next to you still hear you, a little quieter. Letting go,
+  the intercom's channel; no push to talk key needed. People around you still hear you as usual. Letting go,
   closing the window or walking away stops it. (The intercom's Mic. switch is for text chat only.)
-* A **handheld radio** with its **microphone** on broadcasts what people say near it on its channel, just like text
-  chat.
+* **Use a handheld radio** (Z in hand, or E on it) to open its menu:
+  * **Frequency** (144.1 to 148.9): handheld radios only hear handheld radios on the same frequency, for text and
+    voice. Pick one with your team.
+  * **Microphone**: while on, it broadcasts what people say near it, just like text chat.
+  * **Speaker** and **volume**: above 20% its speaker is heard around it like someone talking; at 20% or less only
+    right next to it, like a whisper.
+  * **Talk key** (default `\`, rebind it right there): hold it while you hold or wear the radio to talk into it,
+    whatever the microphone switch says. People around you hear you too, at your whisper / talk / shout setting.
 
 ## Headset channels (PDA program)
 
@@ -116,7 +124,6 @@ People nearby are only named if you can see them; otherwise they show as **Unkno
 * **F4** shows or hides it (change the key in Options -> Controls, "Voice: show/hide voice panel").
 * **Drag** it anywhere on the screen; it stays where you put it. Options -> Voice can also hide it or reset its
   position.
-* The **microphone button** in the top menu bar mutes and unmutes your microphone (it shows pressed while muted).
 
 ## Animals and other creatures that can't talk
 

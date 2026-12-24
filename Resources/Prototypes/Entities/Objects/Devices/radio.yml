@@ -7,9 +7,21 @@
   - type: TelecomExempt
   - type: RadioMicrophone
     broadcastChannel: Handheld
+    toggleOnInteract: false # using it opens its menu
   - type: RadioSpeaker
     channels:
     - Handheld
+    toggleOnInteract: false
+  # Frequency, speaker volume and its own talk key, set in its menu.
+  - type: VoiceHandheldRadio
+  - type: ActivatableUI
+    key: enum.VoiceHandheldRadioUiKey.Key
+    inHandsOnly: false
+    requireActiveHand: false
+  - type: UserInterface
+    interfaces:
+      enum.VoiceHandheldRadioUiKey.Key:
+        type: VoiceHandheldRadioBoundUserInterface
   - type: Speech
     speechVerb: Robotic
   - type: Sprite

@@ -206,6 +206,7 @@ ui-options-function-voice-toggle-mute = Voice: mute / unmute microphone
 ui-options-function-voice-radio-push-to-talk2 = Voice: push to talk (radio key 2)
 ui-options-function-voice-radio-push-to-talk3 = Voice: push to talk (radio key 3)
 ui-options-function-voice-radio-push-to-talk4 = Voice: push to talk (radio key 4)
+ui-options-function-voice-handheld-push-to-talk = Voice: push to talk (handheld radio)
 ui-options-function-focus-looc-window = Focus chat (LOOC)
 ui-options-function-focus-ooc-window = Focus chat (OOC)
 ui-options-function-focus-admin-chat-window = Focus chat (Admin)

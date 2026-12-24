@@ -128,7 +128,6 @@ public sealed partial class VoiceSystem : EntitySystem
     private int _abuseThreshold;
     private int _maxStreams;
     private float _minGain;
-    private float _radioLocalGain;
     private float _loudspeakerGain;
     private bool _radioMicrophones;
     private bool _ghostsHearLiving;
@@ -166,7 +165,6 @@ public sealed partial class VoiceSystem : EntitySystem
         Subs.CVar(_cfg, CCVars.VoiceAbuseAlertThreshold, v => _abuseThreshold = v, true);
         Subs.CVar(_cfg, CCVars.VoiceMaxStreamsPerListener, v => _maxStreams = v, true);
         Subs.CVar(_cfg, CCVars.VoiceMinAudibleGain, v => _minGain = v, true);
-        Subs.CVar(_cfg, CCVars.VoiceRadioLocalGain, v => _radioLocalGain = v, true);
         Subs.CVar(_cfg, CCVars.VoiceLoudspeakerGain, v => _loudspeakerGain = Math.Max(0f, v), true);
         Subs.CVar(_cfg, CCVars.VoiceRadioMicrophones, v => _radioMicrophones = v, true);
         Subs.CVar(_cfg, CCVars.VoiceGhostsHearLiving, v => _ghostsHearLiving = v, true);
@@ -387,22 +385,24 @@ public sealed partial class VoiceSystem : EntitySystem
         var radio = (msg.Flags & VoiceTransmitFlags.Radio) != 0 && _radioEnabled && !speakerComp.Ghost;
         var endOfSpurt = (msg.Flags & VoiceTransmitFlags.EndOfSpurt) != 0;
 
-        // Talking into an intercom: only if they're really at it, with its window open.
+        // Talking into an intercom (only if they're really at it, with its window open) or a handheld radio they hold or
+        // wear (its talk key).
         var device = (msg.Flags & VoiceTransmitFlags.Device) != 0 && _radioEnabled && !speakerComp.Ghost
-            ? GetOperatedIntercom(speaker, msg.Device)
+            ? GetOperatedDevice(speaker, msg.Device)
             : null;
 
         // For the admin logs, as text.
         _transcription.OnFrame(session, speaker, DescribeRoute(speakerComp, msg, state, radio, device), msg.Payload,
             endOfSpurt);
 
-        // Speaking into a radio or intercom is quieter for the people around.
-        SendLocal(session, state, speaker, speakerComp, msg, radio || device != null ? _radioLocalGain : 1f, endOfSpurt);
+        // Talking into a radio or intercom is still talking: the people around hear it at the whisper / talk / shout
+        // setting, like any other speech.
+        SendLocal(session, state, speaker, speakerComp, msg, 1f, endOfSpurt);
 
         if (radio)
             SendRadio(session, state, speaker, speakerComp, msg, now, endOfSpurt);
-        else if (device is { } intercom)
-            SendIntercom(session, state, speaker, intercom, msg, now, endOfSpurt);
+        else if (device is { } operated)
+            SendDevice(session, state, speaker, operated.Device, operated.Channel, msg, now, endOfSpurt);
         else if (endOfSpurt && (msg.Flags & VoiceTransmitFlags.Device) != 0
                  && TryGetEntity(msg.Device, out var closed)
                  && state.Microphones.TryGetValue(closed.Value, out var closedRoute))
@@ -415,7 +415,7 @@ public sealed partial class VoiceSystem : EntitySystem
     /// How a voice frame was said, for the voice-to-text admin log.
     /// </summary>
     private string DescribeRoute(VoiceSpeakerComponent speaker, MsgVoiceTransmit msg, SpeakerState state, bool radio,
-        Entity<IntercomComponent>? device)
+        (EntityUid Device, ProtoId<RadioChannelPrototype> Channel)? device)
     {
         if (speaker.Ghost)
             return "ghost";
@@ -423,8 +423,12 @@ public sealed partial class VoiceSystem : EntitySystem
         if (radio)
             return "radio, " + (msg.RadioChannel ?? speaker.DefaultRadioChannel?.Id ?? "default channel");
 
-        if (device is { } intercom)
-            return "intercom, " + intercom.Comp.CurrentChannel?.Id;
+        if (device is { } operated)
+        {
+            return HasComp<IntercomComponent>(operated.Device)
+                ? "intercom, " + operated.Channel.Id
+                : "handheld radio, " + operated.Channel.Id;
+        }
 
         return state.Range switch
         {
@@ -435,32 +439,47 @@ public sealed partial class VoiceSystem : EntitySystem
     }
 
     /// <summary>
-    /// The intercom <paramref name="speaker"/> is holding the transmit button of: it must exist, have power, be
-    /// tuned to a channel, and have its window open by them (which also means they are within reach).
+    /// The device <paramref name="speaker"/> is talking into, and its channel:
+    /// <list type="bullet">
+    /// <item>an intercom whose transmit button they hold: it must have power, be tuned to a channel, and have its
+    /// window open by them (which also means they are within reach);</item>
+    /// <item>a handheld radio they're holding or wearing, with its talk key (whatever its microphone switch says).</item>
+    /// </list>
     /// </summary>
-    private Entity<IntercomComponent>? GetOperatedIntercom(EntityUid speaker, NetEntity netDevice)
+    private (EntityUid Device, ProtoId<RadioChannelPrototype> Channel)? GetOperatedDevice(EntityUid speaker, NetEntity netDevice)
     {
-        if (!TryGetEntity(netDevice, out var device)
-            || !TryComp(device, out IntercomComponent? intercom)
-            || intercom.CurrentChannel == null
-            || !_ui.IsUiOpen(device.Value, IntercomUiKey.Key, speaker)
-            || intercom.RequiresPower && !_power.IsPowered(device.Value))
-        {
+        if (!TryGetEntity(netDevice, out var device))
             return null;
+
+        if (TryComp(device, out IntercomComponent? intercom))
+        {
+            if (intercom.CurrentChannel is not { } channel
+                || !_ui.IsUiOpen(device.Value, IntercomUiKey.Key, speaker)
+                || intercom.RequiresPower && !_power.IsPowered(device.Value))
+            {
+                return null;
+            }
+
+            return (device.Value, channel);
         }
 
-        return (device.Value, intercom);
+        if (HasComp<VoiceHandheldRadioComponent>(device)
+            && TryComp(device, out RadioMicrophoneComponent? mic)
+            && Transform(device.Value).ParentUid == speaker)
+        {
+            return (device.Value, mic.BroadcastChannel);
+        }
+
+        return null;
     }
 
-    private void SendIntercom(ICommonSession session, SpeakerState state, EntityUid speaker,
-        Entity<IntercomComponent> intercom, MsgVoiceTransmit msg, TimeSpan now, bool endOfSpurt)
+    private void SendDevice(ICommonSession session, SpeakerState state, EntityUid speaker, EntityUid device,
+        ProtoId<RadioChannelPrototype> channel, MsgVoiceTransmit msg, TimeSpan now, bool endOfSpurt)
     {
-        var channel = intercom.Comp.CurrentChannel!.Value;
-
-        if (!state.Microphones.TryGetValue(intercom.Owner, out var route))
+        if (!state.Microphones.TryGetValue(device, out var route))
         {
             route = new RadioRoute { StreamId = AllocateStreamId() };
-            state.Microphones[intercom.Owner] = route;
+            state.Microphones[device] = route;
         }
 
         // Retuned since last time, or due a refresh.
@@ -468,7 +487,7 @@ public sealed partial class VoiceSystem : EntitySystem
         {
             route.Channel = channel;
             route.Computed = now;
-            ComputeRoute(route, intercom.Owner, session, speaker);
+            ComputeRoute(route, device, session, speaker);
         }
 
         // Not marked active: that would make it pick up their ordinary speech too.
@@ -814,7 +833,8 @@ public sealed partial class VoiceSystem : EntitySystem
                     var devicePos = GetPosition(device);
                     if (devicePos.Map.MapId != listenerMap.MapId
                         || (devicePos.Map.Position - listenerMap.Position).LengthSquared() > 50f * 50f
-                        || !_audibility.TryGetAudibility(devicePos, GetPosition(listener), out var gain, out var muffle))
+                        || !_audibility.TryGetAudibility(devicePos, GetPosition(listener), out var gain, out var muffle,
+                            LoudspeakerRangeScale(device)))
                     {
                         continue;
                     }
@@ -862,6 +882,15 @@ public sealed partial class VoiceSystem : EntitySystem
             if (route.DeviceStreams.Remove(device, out var id))
                 _usedStreamIds.Remove(id);
         }
+    }
+
+    /// <summary>
+    /// How far a device playing a transmission out loud carries: a handheld radio carries like talking with its volume
+    /// above 20%, otherwise like a whisper. Intercoms always carry like talking.
+    /// </summary>
+    private float LoudspeakerRangeScale(EntityUid device)
+    {
+        return TryComp(device, out VoiceHandheldRadioComponent? handheld) && !handheld.LoudSpeaker ? _whisperScale : 1f;
     }
 
     private void SendOnRoute(RadioRoute route, ICommonSession session, MsgVoiceTransmit msg, TimeSpan now, bool endOfSpurt)

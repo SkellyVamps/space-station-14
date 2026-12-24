@@ -143,9 +143,7 @@ voice-channels-row-listen-only = You can hear { $channel } but not talk on it.
 voice-channels-count-tooltip = People in this channel.
 voice-channels-unreachable = Can't reach this channel's telecommunications server: nobody would hear you, and you won't hear anyone.
 
-## Top menu bar
 
-game-hud-voice-mute-button-tooltip = Mute or unmute your microphone. Channels are in your PDA's Headset channels program, or use your headset.
 
 ## Voice presets (character editor)
 
@@ -249,3 +247,18 @@ voice-channel-service-coordination = Service-Coordination
 voice-channel-kitchen = Kitchen
 voice-channel-service-team-1 = Service-Team-1
 voice-channel-service-team-2 = Service-Team-2
+
+## Handheld radio menu
+
+voice-handheld-title = Handheld radio
+voice-handheld-frequency = Frequency (MHz). Only handheld radios on the same frequency hear each other.
+voice-handheld-mic-on = Microphone: on
+voice-handheld-mic-off = Microphone: off
+voice-handheld-mic-tooltip = While on, it picks up what's said near it, like text chat. The talk key works either way.
+voice-handheld-speaker-on = Speaker: on
+voice-handheld-speaker-off = Speaker: off
+voice-handheld-volume = Volume
+voice-handheld-volume-talk = { $percent }%: heard around it like someone talking.
+voice-handheld-volume-whisper = { $percent }%: only heard right next to it, like a whisper.
+voice-handheld-key = Talk key
+voice-handheld-hint = Hold the talk key while you hold or wear the radio to talk into it. People around you hear you too, at your whisper / talk / shout setting.

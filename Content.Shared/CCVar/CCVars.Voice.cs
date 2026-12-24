@@ -195,13 +195,6 @@ public sealed partial class CCVars
         CVarDef.Create("voice.radio_enabled", true, CVar.SERVER | CVar.REPLICATED);
 
     /// <summary>
-    ///     Gain multiplier for nearby people hearing someone speak into a radio (radio speech is quieter, like
-    ///     whispering into a headset). 0 makes radio transmissions inaudible locally.
-    /// </summary>
-    public static readonly CVarDef<float> VoiceRadioLocalGain =
-        CVarDef.Create("voice.radio_local_gain", 0.6f, CVar.SERVER);
-
-    /// <summary>
     ///     Volume of radio voice played out loud by intercoms and handheld radios with their speaker on, relative to
     ///     someone talking at the same spot. 0 turns it off.
     /// </summary>

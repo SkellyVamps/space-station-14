@@ -1049,4 +1049,113 @@ public sealed class VoiceRoutingTest : GameTest
             Assert.That(output.Select(c => c.Id), Does.Not.Contain("VoiceSecInvestigation"));
         });
     }
+
+    [Test]
+    public async Task HandheldRadioTalkKeyFrequencyAndVolume()
+    {
+        // No headsets anywhere: only handheld radios. The speaker is far away.
+        await Setup("VoiceTestHandheldTalker");
+
+        EntityUid held = default;
+        EntityUid nearby = default;
+        await Pair.Server.WaitPost(() =>
+        {
+            Ent.System<SharedTransformSystem>().SetMapCoordinates(_speaker,
+                new MapCoordinates(new Vector2(200, 200), Ent.GetComponent<TransformComponent>(_listener).MapID));
+            Ent.RemoveComponent<Content.Shared.Radio.Components.IntrinsicRadioTransmitterComponent>(_speaker);
+
+            held = Ent.SpawnAtPosition("RadioHandheld", Ent.GetComponent<TransformComponent>(_speaker).Coordinates);
+            Assert.That(Ent.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryPickupAnyHand(_speaker, held));
+
+            nearby = Ent.SpawnAtPosition("RadioHandheld", new EntityCoordinates(_grid.Owner, new Vector2(2.5f, 0.5f)));
+            Ent.System<RadioDeviceSystem>().SetSpeakerEnabled(nearby, null, true, quiet: true);
+        });
+        await RunTicksSync(10);
+
+        // The talk key: through the radio in hand, out of the one next to the listener.
+        var before = ClientReceived;
+        await Speak(_dummy, device: held);
+        Assert.That(ClientReceived, Is.EqualTo(before + 1), "talking into a held handheld radio with its key");
+        var last = Pair.Client.EntMan.System<VoicePlaybackSystem>().LastPacket!.Value;
+        Assert.That(last.Mode, Is.EqualTo(VoiceReceiveMode.Loudspeaker));
+        Assert.That(last.Speaker, Is.EqualTo(Ent.GetNetEntity(nearby)));
+
+        var radios = Ent.System<Content.Shared.Voice.VoiceHandheldRadioSystem>();
+
+        // Another frequency: silence.
+        await Pair.Server.WaitPost(() => radios.SetFrequency((nearby, Ent.GetComponent<VoiceHandheldRadioComponent>(nearby)), 1471));
+        await Task.Delay(300);
+        await RunTicksSync(10);
+        before = ClientReceived;
+        await Speak(_dummy, device: held);
+        Assert.That(ClientReceived, Is.EqualTo(before), "radios on different frequencies don't hear each other");
+
+        // Same frequency again, but the radio is a few steps away: heard while its volume is up (talking range)...
+        await Pair.Server.WaitPost(() =>
+        {
+            radios.SetFrequency((nearby, Ent.GetComponent<VoiceHandheldRadioComponent>(nearby)), VoiceHandheldRadioComponent.DefaultFrequency);
+            Ent.System<SharedTransformSystem>().SetCoordinates(nearby, new EntityCoordinates(_grid.Owner, new Vector2(5.5f, 0.5f)));
+            Ent.System<VoiceAudibilitySystem>().InvalidateAll();
+        });
+        await Task.Delay(300);
+        await RunTicksSync(10);
+        before = ClientReceived;
+        await Speak(_dummy, device: held);
+        Assert.That(ClientReceived, Is.EqualTo(before + 1), "above 20% it carries like talking");
+
+        // ...and not at 20% or less (whispering range).
+        await Pair.Server.WaitPost(() =>
+        {
+            var comp = Ent.GetComponent<VoiceHandheldRadioComponent>(nearby);
+            comp.Volume = 0.15f;
+            Ent.Dirty(nearby, comp);
+        });
+        await Task.Delay(300);
+        await RunTicksSync(10);
+        before = ClientReceived;
+        await Speak(_dummy, device: held);
+        Assert.That(ClientReceived, Is.EqualTo(before), "at 20% or less it only carries like a whisper");
+
+        // A radio that isn't yours can't be talked into.
+        await Pair.Server.WaitPost(() =>
+        {
+            var comp = Ent.GetComponent<VoiceHandheldRadioComponent>(nearby);
+            comp.Volume = 0.5f;
+            Ent.Dirty(nearby, comp);
+            Ent.System<Content.Shared.Hands.EntitySystems.SharedHandsSystem>().TryDrop(_speaker, held);
+        });
+        await Task.Delay(300);
+        await RunTicksSync(10);
+        before = ClientReceived;
+        await Speak(_dummy, device: held);
+        Assert.That(ClientReceived, Is.EqualTo(before), "a dropped radio's talk key does nothing");
+    }
+
+    [Test]
+    public async Task TalkingOnTheRadioIsStillHeardNearby()
+    {
+        // Both can transmit on Handheld, neither can receive it: the listener only ever hears in person.
+        await Setup("VoiceTestHandheldTalker");
+
+        await Speak(_dummy);
+        var plain = Pair.Client.EntMan.System<VoicePlaybackSystem>().LastPacket!.Value;
+        Assert.That(plain.Mode, Is.EqualTo(VoiceReceiveMode.Local));
+
+        var before = ClientReceived;
+        await Speak(_dummy, radio: true);
+        Assert.That(ClientReceived, Is.EqualTo(before + 1), "talking on the radio is heard by the people around");
+        var onRadio = Pair.Client.EntMan.System<VoicePlaybackSystem>().LastPacket!.Value;
+        Assert.That(onRadio.Mode, Is.EqualTo(VoiceReceiveMode.Local));
+        Assert.That(onRadio.Gain, Is.EqualTo(plain.Gain), "just as loud as talking normally");
+
+        // And it follows whisper / talk / shout like any speech.
+        await Pair.Server.WaitPost(() => Ent.System<VoiceSystem>().SetRange(_dummy, VoiceRangeMode.Whisper));
+        await Task.Delay(300);
+        await RunTicksSync(5);
+        before = ClientReceived;
+        await Speak(_dummy, radio: true);
+        var whispered = Pair.Client.EntMan.System<VoicePlaybackSystem>().LastPacket!.Value;
+        Assert.That(ClientReceived == before || whispered.Gain < plain.Gain, "whispering into the radio is quieter around you");
+    }
 }
+

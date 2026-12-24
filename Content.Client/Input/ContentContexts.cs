@@ -25,6 +25,7 @@ namespace Content.Client.Input
             common.AddFunction(ContentKeyFunctions.VoiceRadioPushToTalk2);
             common.AddFunction(ContentKeyFunctions.VoiceRadioPushToTalk3);
             common.AddFunction(ContentKeyFunctions.VoiceRadioPushToTalk4);
+            common.AddFunction(ContentKeyFunctions.VoiceHandheldPushToTalk);
             common.AddFunction(ContentKeyFunctions.FocusLOOC);
             common.AddFunction(ContentKeyFunctions.FocusOOC);
             common.AddFunction(ContentKeyFunctions.FocusAdminChat);

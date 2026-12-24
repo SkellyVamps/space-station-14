@@ -230,6 +230,7 @@ namespace Content.Client.Options.UI.Tabs
             AddButton(ContentKeyFunctions.VoiceRadioPushToTalk2);
             AddButton(ContentKeyFunctions.VoiceRadioPushToTalk3);
             AddButton(ContentKeyFunctions.VoiceRadioPushToTalk4);
+            AddButton(ContentKeyFunctions.VoiceHandheldPushToTalk);
             AddButton(ContentKeyFunctions.VoiceToggleRadioPanel);
             AddButton(ContentKeyFunctions.VoiceCycleRange);
             AddButton(ContentKeyFunctions.VoiceToggleMute);

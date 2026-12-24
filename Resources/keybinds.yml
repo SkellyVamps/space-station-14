@@ -122,6 +122,9 @@ binds:
 - function: VoiceRadioPushToTalk
   type: State
   key: M
+- function: VoiceHandheldPushToTalk
+  type: State
+  key: BackSlash
 - function: VoiceToggleRadioPanel
   type: State
   key: F4

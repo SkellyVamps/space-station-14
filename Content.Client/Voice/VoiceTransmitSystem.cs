@@ -40,6 +40,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     [Dependency] private IUserInterfaceManager _ui = default!;
     [Dependency] private IClyde _clyde = default!;
     [Dependency] private VoiceExternalSystem _external = default!;
+    [Dependency] private Content.Shared.Hands.EntitySystems.SharedHandsSystem _hands = default!;
 
     private bool _transmitting;
     private bool _transmittingRadio;
@@ -65,6 +66,16 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     /// Device whose transmit button is held (an intercom), or null.
     /// </summary>
     private NetEntity? _deviceTransmit;
+
+    /// <summary>
+    /// The handheld radio we're talking into with its talk key, while the key is held.
+    /// </summary>
+    private NetEntity? _handheldTransmit;
+
+    /// <summary>
+    /// The device we talk into right now: an intercom's held button, else a handheld radio's talk key.
+    /// </summary>
+    private NetEntity? ActiveDevice => _deviceTransmit ?? _handheldTransmit;
 
     /// <summary>
     /// Channel set for each extra radio key (index 2-4).
@@ -121,9 +132,13 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
 
             if (_deviceSent is { } device)
             {
-                return TryGetEntity(device, out var uid) && TryComp(uid, out IntercomComponent? intercom)
-                    ? intercom.CurrentChannel?.Id
-                    : null;
+                if (!TryGetEntity(device, out var uid))
+                    return null;
+
+                if (TryComp(uid, out IntercomComponent? intercom))
+                    return intercom.CurrentChannel?.Id;
+
+                return TryComp(uid, out RadioMicrophoneComponent? mic) ? mic.BroadcastChannel.Id : null;
             }
 
             if (!_transmittingRadio)
@@ -139,12 +154,12 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     /// <summary>
     /// A talk key (or an intercom's button) is held but we can't be heard: admin muted, gagged, unable to speak...
     /// </summary>
-    public bool KeyBlocked => (_pttLocal || _pttRadio != 0 || _deviceTransmit != null) && !CanTransmit(out _);
+    public bool KeyBlocked => (_pttLocal || _pttRadio != 0 || ActiveDevice != null) && !CanTransmit(out _);
 
     /// <summary>
     /// A talk key is held but there's no microphone: the voice webpage or app isn't connected.
     /// </summary>
-    public bool KeyWithoutMicrophone => (_pttLocal || _pttRadio != 0 || _deviceTransmit != null)
+    public bool KeyWithoutMicrophone => (_pttLocal || _pttRadio != 0 || ActiveDevice != null)
                                         && !_external.Connected && CanTransmit(out _);
 
     /// <summary>
@@ -191,6 +206,8 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
         CommandBinds.Builder
             .Bind(ContentKeyFunctions.VoicePushToTalk,
                 InputCmdHandler.FromDelegate(_ => SetPushToTalk(true, 0), _ => SetPushToTalk(false, 0), handle: false))
+            .Bind(ContentKeyFunctions.VoiceHandheldPushToTalk,
+                InputCmdHandler.FromDelegate(_ => SetHandheldTalk(true), _ => SetHandheldTalk(false), handle: false))
             .Bind(ContentKeyFunctions.VoiceRadioPushToTalk,
                 InputCmdHandler.FromDelegate(_ => SetPushToTalk(true, 1), _ => SetPushToTalk(false, 1), handle: false))
             .Bind(ContentKeyFunctions.VoiceRadioPushToTalk2,
@@ -231,6 +248,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
         _pttLocal = false;
         _pttRadio = 0;
         _deviceTransmit = null;
+        _handheldTransmit = null;
         _transmitting = false;
         _testing = false;
         AdminMuted = false;
@@ -244,6 +262,7 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
             _pttLocal = false;
             _pttRadio = 0;
             _deviceTransmit = null;
+            _handheldTransmit = null;
         }
     }
 
@@ -303,6 +322,47 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
             _pttRadio = radioKey; // The last radio key pressed wins.
         else if (_pttRadio == radioKey)
             _pttRadio = 0;
+    }
+
+    /// <summary>
+    /// The handheld radio talk key: talks into the handheld radio we're holding (or wearing) while it's held.
+    /// </summary>
+    private void SetHandheldTalk(bool down)
+    {
+        if (!down)
+        {
+            _handheldTransmit = null;
+            return;
+        }
+
+        if (_ui.KeyboardFocused != null)
+            return;
+
+        _handheldTransmit = FindHandheldRadio() is { } radio ? GetNetEntity(radio) : null;
+    }
+
+    /// <summary>
+    /// A handheld radio we're holding (the active hand's first) or wearing; null without one.
+    /// </summary>
+    public EntityUid? FindHandheldRadio()
+    {
+        if (_player.LocalEntity is not { } local)
+            return null;
+
+        EntityUid? found = null;
+        var query = EntityQueryEnumerator<VoiceHandheldRadioComponent, TransformComponent>();
+        while (query.MoveNext(out var uid, out _, out var xform))
+        {
+            if (xform.ParentUid != local)
+                continue;
+
+            if (_hands.GetActiveItem(local) == uid)
+                return uid;
+
+            found ??= uid;
+        }
+
+        return found;
     }
 
     /// <summary>
@@ -410,10 +470,10 @@ public sealed partial class VoiceTransmitSystem : EntitySystem
     private void UpdateKeys()
     {
         var canTransmit = CanTransmit(out var speaker);
-        var device = _radioEnabled ? _deviceTransmit : null;
+        var device = _radioEnabled ? ActiveDevice : null;
         string? radioChannel = null;
         var radio = device == null && _pttRadio != 0 && _radioEnabled && TryGetRadioKeyChannel(speaker, out radioChannel);
-        var keyed = canTransmit && (_pttLocal || _pttRadio != 0 || _deviceTransmit != null);
+        var keyed = canTransmit && (_pttLocal || _pttRadio != 0 || ActiveDevice != null);
 
         _external.SendKeys(new VoiceExternalKeyEvent
         {
