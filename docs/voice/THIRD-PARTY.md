@@ -3,8 +3,8 @@
 | Library | Version | Where | Licence | Notes |
 |---|---|---|---|---|
 | [Whisper.net](https://github.com/sandrohanea/whisper.net) / whisper.cpp | 1.9.1 (NuGet) | `Content.Server` (voice-to-text) | MIT | Speech recognition models (OpenAI Whisper, MIT) are downloaded at runtime, not shipped. |
-| [Avalonia](https://avaloniaui.net/) | 11.3 (NuGet) | `EchoesVoice` app | MIT | The app's window. |
-| OpenAL Soft | via `Robust.Natives.OpenAL` | `EchoesVoice` app | LGPL-2.0 (dynamically loaded) | Microphone capture in the app, the same library the game uses for sound. |
+| [Avalonia](https://avaloniaui.net/) | 11.3 (NuGet) | `ChatterBox` app | MIT | The app's window. |
+| OpenAL Soft | via `Robust.Natives.OpenAL` | `ChatterBox` app | LGPL-2.0 (dynamically loaded) | Microphone capture in the app, the same library the game uses for sound. |
 
 Not used:
 

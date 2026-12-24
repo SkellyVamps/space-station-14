@@ -1,9 +1,9 @@
-name: Publish Echoes Voice app
+name: Publish Chatter Box app
 
-# Builds the standalone voice app (EchoesVoice/) for Windows, macOS and Linux and attaches it to a GitHub release.
+# Builds the standalone voice app (ChatterBox/) for Windows, macOS and Linux and attaches it to a GitHub release.
 # Easiest: on GitHub, Releases -> Draft a new release, create a tag such as voice-app-v1.0.0 with the target set to the
 # branch to build, and publish: this runs and adds the zips to that release. Once this file is on the default branch it
-# can also be run from Actions -> Publish Echoes Voice app -> Run workflow. Server owners then link to the release (voice.external_app_download_url) or put the zips in their server's
+# can also be run from Actions -> Publish Chatter Box app -> Run workflow. Server owners then link to the release (voice.external_app_download_url) or put the zips in their server's
 # voice-app/ data folder.
 
 on:
@@ -49,7 +49,7 @@ jobs:
 
       - name: Publish
         run: >
-          dotnet publish EchoesVoice/EchoesVoice.csproj -c Release -r ${{ matrix.rid }} --self-contained
+          dotnet publish ChatterBox/ChatterBox.csproj -c Release -r ${{ matrix.rid }} --self-contained
           -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
           -p:EnableCompressionInSingleFile=true -p:DebugType=none
           -o out/${{ matrix.rid }}
@@ -58,35 +58,35 @@ jobs:
         if: ${{ !startsWith(matrix.rid, 'osx') }}
         run: |
           cd out/${{ matrix.rid }}
-          zip -9 ../../EchoesVoice_${{ matrix.name }}.zip *
+          zip -9 ../../ChatterBox_${{ matrix.name }}.zip *
 
       - name: Package (macOS app bundle)
         if: ${{ startsWith(matrix.rid, 'osx') }}
         run: |
-          app="out/Echoes Voice.app/Contents"
+          app="out/The Chatter Box.app/Contents"
           mkdir -p "$app/MacOS" "$app/Resources"
           cp out/${{ matrix.rid }}/* "$app/MacOS/"
-          chmod +x "$app/MacOS/EchoesVoice"
-          cp EchoesVoice/Assets/icon.icns "$app/Resources/icon.icns"
+          chmod +x "$app/MacOS/ChatterBox"
+          cp ChatterBox/Assets/icon.icns "$app/Resources/icon.icns"
           cat > "$app/Info.plist" <<'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
-            <key>CFBundleName</key><string>Echoes Voice</string>
-            <key>CFBundleDisplayName</key><string>Echoes Voice</string>
-            <key>CFBundleIdentifier</key><string>com.skellyvamps.echoesofthevoid.voice</string>
-            <key>CFBundleExecutable</key><string>EchoesVoice</string>
+            <key>CFBundleName</key><string>The Chatter Box</string>
+            <key>CFBundleDisplayName</key><string>The Chatter Box</string>
+            <key>CFBundleIdentifier</key><string>com.skellyvamps.graveshift.chatterbox</string>
+            <key>CFBundleExecutable</key><string>ChatterBox</string>
             <key>CFBundleIconFile</key><string>icon</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>CFBundleShortVersionString</key><string>1.0.0</string>
             <key>LSMinimumSystemVersion</key><string>12.0</string>
-            <key>NSMicrophoneUsageDescription</key><string>Echoes Voice sends your voice to the game server you link it to.</string>
+            <key>NSMicrophoneUsageDescription</key><string>The Chatter Box sends your voice to the game server you link it to.</string>
             <key>CFBundleURLTypes</key>
             <array>
               <dict>
-                <key>CFBundleURLName</key><string>Echoes Voice link</string>
-                <key>CFBundleURLSchemes</key><array><string>echoesvoice</string></array>
+                <key>CFBundleURLName</key><string>The Chatter Box link</string>
+                <key>CFBundleURLSchemes</key><array><string>chatterbox</string></array>
               </dict>
             </array>
           </dict>
@@ -94,12 +94,12 @@ jobs:
           EOF
           sed -i 's/^          //' "$app/Info.plist"
           cd out
-          zip -9 -r ../EchoesVoice_${{ matrix.name }}.zip "Echoes Voice.app"
+          zip -9 -r ../ChatterBox_${{ matrix.name }}.zip "The Chatter Box.app"
 
       - uses: actions/upload-artifact@v7
         with:
-          name: EchoesVoice_${{ matrix.name }}
-          path: EchoesVoice_${{ matrix.name }}.zip
+          name: ChatterBox_${{ matrix.name }}
+          path: ChatterBox_${{ matrix.name }}.zip
 
   release:
     needs: build
@@ -121,6 +121,6 @@ jobs:
             gh release upload "$TAG" dist/*.zip --repo "$REPO" --clobber
           else
             gh release create "$TAG" dist/*.zip --repo "$REPO" --target "${{ github.sha }}" \
-              --title "Echoes Voice $TAG" \
-              --notes "The standalone voice app for Space Station 14, Echoes of the Void. Download the zip for your system, unzip and run it, then paste the link from the game (Options > Voice > Copy link for the app)."
+              --title "The Chatter Box $TAG" \
+              --notes "The standalone voice app for Grave Shift. Download the zip for your system, unzip and run it, then paste the link from the game (Options > Voice > Copy link for the app)."
           fi

@@ -4,14 +4,14 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 
-namespace EchoesVoice;
+namespace ChatterBox;
 
 public static class Program
 {
-    private static string PipeName => "EchoesVoice-" + Environment.UserName;
+    private static string PipeName => "ChatterBox-" + Environment.UserName;
 
     /// <summary>
-    /// A link handed to us by the system (an echoesvoice:// link) or by a second copy of the app.
+    /// A link handed to us by the system (a chatterbox:// link) or by a second copy of the app.
     /// </summary>
     public static event Action<string>? LinkReceived;
 

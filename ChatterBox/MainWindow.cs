@@ -8,7 +8,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
 
-namespace EchoesVoice;
+namespace ChatterBox;
 
 /// <summary>
 /// The app's only window: the link to the game, the microphone, and whether the game is playing your voice.
@@ -44,13 +44,13 @@ public sealed class MainWindow : Window
 
     public MainWindow()
     {
-        Title = "Echoes Voice";
+        Title = "The Chatter Box";
         Width = 440;
         Height = 620;
         MinWidth = 360;
         MinHeight = 480;
         Background = new SolidColorBrush(Color.Parse("#0e0e12"));
-        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://EchoesVoice/Assets/icon.png")));
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://ChatterBox/Assets/icon.png")));
 
         _mic.TestTone = Program.TestTone;
         _mic.Gain = _settings.Gain;
@@ -96,14 +96,14 @@ public sealed class MainWindow : Window
             Spacing = 12,
             Children =
             {
-                new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://EchoesVoice/Assets/icon.png"))), Width = 40, Height = 40 },
+                new Image { Source = new Bitmap(AssetLoader.Open(new Uri("avares://ChatterBox/Assets/icon.png"))), Width = 40, Height = 40 },
                 new StackPanel
                 {
                     VerticalAlignment = VerticalAlignment.Center,
                     Children =
                     {
-                        new TextBlock { Text = "Echoes Voice", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Gold },
-                        new TextBlock { Text = "Voice chat for Space Station 14, Echoes of the Void", Foreground = Muted },
+                        new TextBlock { Text = "The Chatter Box", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Gold },
+                        new TextBlock { Text = "Voice chat for Grave Shift", Foreground = Muted },
                     },
                 },
             },
@@ -236,7 +236,7 @@ public sealed class MainWindow : Window
     }
 
     /// <summary>
-    /// A link from outside (a clicked echoesvoice:// link, a second copy of the app, or the last session).
+    /// A link from outside (a clicked chatterbox:// link, a second copy of the app, or the last session).
     /// </summary>
     private void HandleIncomingLink(string text)
     {

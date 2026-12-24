@@ -5,7 +5,7 @@ where your character is standing, quieter with distance, muffled through doors, 
 
 ## Setting up your microphone
 
-The game itself doesn't use your microphone: your browser does (or, if you prefer, the Echoes Voice app).
+The game itself doesn't use your microphone: your browser does (or, if you prefer, the Chatter Box app).
 
 1. Open **Options -> Voice** and press **Use browser microphone**. This server's voice page opens in your browser,
    already linked to you. Allow the microphone there, then leave the tab open (minimising it is fine).
@@ -15,10 +15,10 @@ The game itself doesn't use your microphone: your browser does (or, if you prefe
 
 Everything else stays the same: talk with your push to talk keys **in the game**, and the game decides who hears you.
 
-* **Prefer an app to a browser tab?** The voice page has the **Echoes Voice** app for download. Install it, then press
+* **Prefer an app to a browser tab?** The voice page has **The Chatter Box** app for download. Install it, then press
   **Open in the app** on the voice page, or **Copy link for the app** in Options -> Voice and paste it into the app.
   It reconnects by itself and asks before connecting to a server you haven't used before.
-* **Copy link for the app** copies your personal link for the Echoes Voice app (or another device). Don't share it:
+* **Copy link for the app** copies your personal link for the Chatter Box app (or another device). Don't share it:
   anyone with it can talk as you until you leave the server.
 * Closing the tab or app stops your voice until you open it again.
 * The console command `voicelink` does the same (`voicelink open`, `copy`, `print`, `off`).

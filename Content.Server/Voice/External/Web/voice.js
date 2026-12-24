@@ -239,7 +239,7 @@
                 const link = document.createElement("a");
                 link.href = result.url;
                 link.rel = "noopener";
-                link.textContent = "Download the Echoes Voice app";
+                link.textContent = "Download the Chatter Box app";
                 p.appendChild(link);
                 ui.downloads.appendChild(p);
             }
@@ -279,8 +279,8 @@
     ui.code.textContent = code;
     ui.codeRow.hidden = false;
 
-    // Hands this server and code to the Echoes Voice app, if installed (it asks before connecting to a new server).
-    $("open-app").href = "echoesvoice://connect?server=" + encodeURIComponent(location.origin) + "&code=" + encodeURIComponent(code);
+    // Hands this server and code to the Chatter Box app, if installed (it asks before connecting to a new server).
+    $("open-app").href = "chatterbox://connect?server=" + encodeURIComponent(location.origin) + "&code=" + encodeURIComponent(code);
     $("open-app-row").hidden = false;
 
     if (!window.isSecureContext || !navigator.mediaDevices || !window.AudioWorkletNode) {

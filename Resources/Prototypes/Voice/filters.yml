@@ -299,7 +299,7 @@
     downsample: 1
     mix: 0.2
 
-# Species added for Echoes of the Void.
+# Species added for Grave Shift.
 
 - type: voiceFilter
   id: SpeciesGingerbread
@@ -328,7 +328,7 @@
     rate: 0.4
     mix: 0.3
 
-# Masks added for Echoes of the Void.
+# Masks added for Grave Shift.
 
 - type: voiceFilter
   id: ClothMask

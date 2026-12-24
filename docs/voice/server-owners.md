@@ -15,7 +15,7 @@ Nothing special: the server runs on the **official** RobustToolbox engine, so pl
 launcher**, from the hub or by address, and the game downloads this server's content as usual. There is no engine or
 launcher to build or publish.
 
-Players connect their microphone with the voice webpage or the Echoes Voice app (see below); the game tells them how
+Players connect their microphone with the voice webpage or the Chatter Box app (see below); the game tells them how
 in Options -> Voice.
 
 ## Configuration
@@ -79,7 +79,7 @@ is logged as text, see below.
 
 ## Voice webpage and app
 
-Players can use their browser, or the standalone Echoes Voice app, as their microphone instead of the game's. The
+Players can use their browser, or the standalone Chatter Box app, as their microphone instead of the game's. The
 server itself serves the page at **`/voice`** on its web (status) port, the same port as the hub and launcher use, so
 there's nothing else to run or open: it's part of the game server process.
 
@@ -88,7 +88,7 @@ there's nothing else to run or open: it's part of the game server process.
   port on a domain, set `voice.external_public_url` to that address, e.g. `https://ss14.example.com`. If unset,
   `hub.server_url` is used (`ss14s://` becomes `https://`), else the address the player connected to.
 * WebSockets must pass through (Cloudflare Tunnels do by default).
-* **The Echoes Voice app** (`EchoesVoice/`): run the **Publish Echoes Voice app** GitHub workflow with a tag like
+* **The Chatter Box app** (`ChatterBox/`): run the **Publish Chatter Box app** GitHub workflow with a tag like
   `voice-app-v1.0.0`; it builds Windows, macOS and Linux zips into a release. Then either set
   `voice.external_app_download_url` to that release page, or download the zips into `voice-app/` in the server's data
   folder and the voice page lists them, served by the game server itself (`.zip`, `.exe`, `.dmg`, `.AppImage`...).

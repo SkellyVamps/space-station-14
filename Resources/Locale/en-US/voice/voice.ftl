@@ -49,7 +49,7 @@ humanoid-profile-editor-character-voice-copy-code-tooltip = Copies this voice as
 humanoid-profile-editor-character-voice-paste-code = Paste code
 humanoid-profile-editor-character-voice-paste-code-tooltip = Sets this character's voice from a code copied with "Copy code".
 humanoid-profile-editor-character-voice-preview = Preview
-humanoid-profile-editor-character-voice-preview-tooltip = Hear your microphone (the voice page in your browser, or the Echoes Voice app) through this character's voice, including species. Nobody else hears it. Opens the voice page if it isn't connected yet.
+humanoid-profile-editor-character-voice-preview-tooltip = Hear your microphone (the voice page in your browser, or the Chatter Box app) through this character's voice, including species. Nobody else hears it. Opens the voice page if it isn't connected yet.
 humanoid-profile-editor-character-voice-randomize = Randomize
 humanoid-profile-editor-character-voice-reset = Reset
 
@@ -98,10 +98,10 @@ ui-options-voice-mute-hint = To mute or change the volume of a specific player, 
 
 ui-options-voice-status-server-disabled = Voice chat is disabled on this server.
 ui-options-voice-status-admin-muted = You have been muted from voice chat by an administrator.
-ui-options-voice-status-no-microphone = No microphone connected yet: use your browser or the Echoes Voice app below.
+ui-options-voice-status-no-microphone = No microphone connected yet: use your browser or the Chatter Box app below.
 ui-options-voice-status-capturing = Your microphone: { $device }.
 ui-options-voice-device-web = the voice page in your browser
-ui-options-voice-device-app = the Echoes Voice app
+ui-options-voice-device-app = the Chatter Box app
 
 ## Client commands
 
@@ -193,18 +193,18 @@ voice-panel-mute-admin-tooltip-timed = An admin has muted your voice for { $minu
 ## Voice webpage / app as the microphone
 
 ui-options-voice-external-header = Microphone
-ui-options-voice-external-status-off = Voice chat uses your web browser, or the Echoes Voice app, as your microphone. Press Use browser microphone, or copy the link into the app.
+ui-options-voice-external-status-off = Voice chat uses your web browser, or the Chatter Box app, as your microphone. Press Use browser microphone, or copy the link into the app.
 ui-options-voice-external-status-not-in-game = Join a server with voice chat to connect your microphone.
 ui-options-voice-external-status-web = Your microphone is the voice webpage in your browser. Keep it open; your push to talk keys still work as usual.
-ui-options-voice-external-status-app = Your microphone is the Echoes Voice app. Your push to talk keys still work as usual.
+ui-options-voice-external-status-app = Your microphone is the Chatter Box app. Your push to talk keys still work as usual.
 ui-options-voice-external-open = Use browser microphone
 ui-options-voice-external-open-tooltip = Opens this server's voice page in your browser, already linked to you. Allow the microphone there.
 ui-options-voice-external-copy = Copy link for the app
-ui-options-voice-external-copy-tooltip = Copies your personal voice link. Paste it into the Echoes Voice app, or open it on another device. Don't share it: it lets someone talk as you.
+ui-options-voice-external-copy-tooltip = Copies your personal voice link. Paste it into the Chatter Box app, or open it on another device. Don't share it: it lets someone talk as you.
 ui-options-voice-external-copied = Link copied
 ui-options-voice-external-disconnect = Use game microphone
 
-cmd-voicelink-desc = Uses the voice webpage or the Echoes Voice app as your microphone.
+cmd-voicelink-desc = Uses the voice webpage or the Chatter Box app as your microphone.
 cmd-voicelink-help = Usage: voicelink [open | copy | print | off]. open: open the voice page in your browser. copy: copy your link for the app. print: show your link. off: go back to the game's microphone.
 cmd-voicelink-copied = Your voice link is on the clipboard. Don't share it: it lets someone talk as you.
 

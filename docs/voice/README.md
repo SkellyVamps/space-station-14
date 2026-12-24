@@ -18,7 +18,7 @@ It runs on the **official engine and launcher**: players join from the official 
 and everything voice related comes from this server's game code.
 
 The official engine can't record microphones, so players' microphones are the server's **voice webpage** (opened from
-Options -> Voice, nothing to install) or the **Echoes Voice app** (a small optional download). Either one sends the
+Options -> Voice, nothing to install) or the **Chatter Box app** (a small optional download). Either one sends the
 microphone to the game server; the game itself decides when you're heard (your push to talk keys), gives you your
 character's voice, and plays everyone else's voice in game, positioned in the world.
 
@@ -30,7 +30,7 @@ address (a Cloudflare Tunnel or reverse proxy). See [server-owners.md](server-ow
 Implemented and tested:
 
 - [x] Official engine and launcher: no forks
-- [x] Microphone from the server's voice webpage or the Echoes Voice app (Windows, macOS, Linux)
+- [x] Microphone from the server's voice webpage or the Chatter Box app (Windows, macOS, Linux)
 - [x] Push to talk (local + radio keys, rebindable), voice activation with threshold/hold
 - [x] 16 kHz IMA ADPCM, 20 ms frames; voice effects applied on the server
 - [x] Adaptive jitter buffer, packet loss concealment, seamless playback as crossfaded clips

@@ -2,7 +2,7 @@ using Content.Shared.Voice.Codecs;
 using Content.Shared.Voice.Dsp;
 using OpenTK.Audio.OpenAL;
 
-namespace EchoesVoice;
+namespace ChatterBox;
 
 /// <summary>
 /// Records the microphone (through OpenAL Soft, the same library the game uses) and turns it into 20 ms frames ready to

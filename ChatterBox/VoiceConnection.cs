@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 
-namespace EchoesVoice;
+namespace ChatterBox;
 
 /// <summary>
 /// The live connection to a game server's voice endpoint: says who we are (the link code), then streams microphone
@@ -73,7 +73,7 @@ public sealed class VoiceConnection : IAsyncDisposable
         {
             using var socket = new ClientWebSocket();
             socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
-            socket.Options.SetRequestHeader("User-Agent", "EchoesVoice/1.0");
+            socket.Options.SetRequestHeader("User-Agent", "ChatterBox/1.0");
 
             try
             {

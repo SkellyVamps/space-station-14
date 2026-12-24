@@ -27,7 +27,7 @@ public enum VoiceInputMode : byte
 /// shout and muting.
 /// </summary>
 /// <remarks>
-/// The microphone itself is the voice webpage or the Echoes Voice app (<see cref="VoiceExternalSystem"/>); the game
+/// The microphone itself is the voice webpage or the Chatter Box app (<see cref="VoiceExternalSystem"/>); the game
 /// never records audio. The server only lets that audio through while this says a talk key is held (or voice
 /// activation is on), so the game still decides when someone is heard.
 /// </remarks>

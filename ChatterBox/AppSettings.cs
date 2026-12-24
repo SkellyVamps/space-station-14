@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace EchoesVoice;
+namespace ChatterBox;
 
 /// <summary>
 /// What the app remembers between runs, in the user's app data folder.
@@ -22,7 +22,7 @@ public sealed class AppSettings
     public List<string> TrustedServers { get; set; } = new();
 
     private static string Path => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "EchoesVoice", "settings.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ChatterBox", "settings.json");
 
     public static AppSettings Load()
     {

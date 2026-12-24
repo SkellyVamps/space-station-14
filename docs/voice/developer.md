@@ -6,7 +6,7 @@ The system is split into layers that only talk to their neighbours, so each can 
 
 | Layer | Responsibility | Where |
 |---|---|---|
-| CAPTURE | The microphone: the voice webpage or the Echoes Voice app, over a WebSocket on the status port | `Content.Server/Voice/External/` (`Web/`, `VoiceWebManager`), `EchoesVoice/` |
+| CAPTURE | The microphone: the voice webpage or the Chatter Box app, over a WebSocket on the status port | `Content.Server/Voice/External/` (`Web/`, `VoiceWebManager`), `ChatterBox/` |
 | KEYS | Push to talk, radio keys, intercoms, range, mute: what the game says about when you're heard | `VoiceTransmitSystem`, `VoiceExternalSystem` (client) |
 | PROCESSING | The gameplay effect chain, applied on the server | `Content.Shared/Voice/Dsp`, `Effects`, `VoiceChainBuilder`; `VoiceExternalMicSystem` |
 | ENCODING | 16 kHz IMA ADPCM, 20 ms frames | `Content.Shared/Voice/Codecs/ImaAdpcm.cs` (also used by the app; mirrored in `voice-worklet.js`) |
@@ -305,9 +305,9 @@ reports (`VoiceExternalKeyEvent`), upsamples to 48 kHz, runs the speaker's voice
 state; `VoiceTransmitSystem` stops using the local microphone while connected. `ImaAdpcm` is mirrored by
 `voice-worklet.js`; `ImaAdpcmTest` checks both produce identical bytes.
 
-The standalone app (`EchoesVoice/`, Avalonia, not in the game solution) speaks the same protocol with `kind: "app"`. It
+The standalone app (`ChatterBox/`, Avalonia, not in the game solution) speaks the same protocol with `kind: "app"`. It
 records with OpenAL Soft (`Robust.Natives.OpenAL`) at 16 kHz, runs the shared `NoiseSuppressor`, encodes with the
-shared `ImaAdpcm`, and registers the `echoesvoice://connect?server=...&code=...` link for the voice page's
+shared `ImaAdpcm`, and registers the `chatterbox://connect?server=...&code=...` link for the voice page's
 "Open in the app" button (Windows registry, Linux .desktop, macOS Info.plist). Links that arrive from outside for a
 server the player hasn't approved before always ask first.
 

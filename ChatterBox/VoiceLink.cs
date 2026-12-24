@@ -1,4 +1,4 @@
-namespace EchoesVoice;
+namespace ChatterBox;
 
 /// <summary>
 /// Where to connect and as whom: a game server's web address and the player's link code, from whatever the player
@@ -6,11 +6,11 @@ namespace EchoesVoice;
 /// </summary>
 public sealed record VoiceLink(Uri Server, string Code)
 {
-    public const string Scheme = "echoesvoice";
+    public const string Scheme = "chatterbox";
 
     /// <summary>
     /// Accepts the link the game copies (<c>https://server/voice#CODE</c>), the app link the voice page opens
-    /// (<c>echoesvoice://connect?server=https://server&amp;code=CODE</c>), or a server address and code separated by a
+    /// (<c>chatterbox://connect?server=https://server&amp;code=CODE</c>), or a server address and code separated by a
     /// space.
     /// </summary>
     public static bool TryParse(string? text, out VoiceLink link)
